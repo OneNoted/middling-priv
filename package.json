@@ -1,0 +1,10 @@
+{
+  "name": "middling",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "dev": "bun run --filter '@middling/mock-api' dev & bun run --filter '@middling/web' dev",
+    "dev:api": "bun run --filter @middling/mock-api dev",
+    "dev:web": "bun run --filter @middling/web dev"
+  }
+}
