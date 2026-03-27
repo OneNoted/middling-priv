@@ -2,15 +2,20 @@
   import { getQuotes, getMovers } from '$lib/api/market';
   import { getNews } from '$lib/api/news';
   import { getSectorPerformance } from '$lib/api/sector';
+  import { getWatchlists } from '$lib/api/watchlist';
   import { priceStream } from '$lib/stores/websocket.svelte';
-  import type { Quote, Mover, NewsItem, SectorPerformance } from '@middling/shared';
-  import { formatPrice, formatPercent } from '@middling/shared';
+  import Panel from '$lib/components/layout/Panel.svelte';
+  import PanelGrid from '$lib/components/layout/PanelGrid.svelte';
+  import WatchlistTable from '$lib/components/watchlist/WatchlistTable.svelte';
+  import type { Quote, Mover, NewsItem, SectorPerformance, Watchlist } from '@middling/shared';
+  import { formatPrice, formatPercent, relativeTime } from '@middling/shared';
 
   let indexQuotes: Quote[] = $state([]);
   let gainers: Mover[] = $state([]);
   let losers: Mover[] = $state([]);
   let news: NewsItem[] = $state([]);
   let sectors: SectorPerformance[] = $state([]);
+  let watchlists: Watchlist[] = $state([]);
   let loading = $state(true);
 
   $effect(() => {
@@ -19,18 +24,20 @@
 
   async function loadData() {
     try {
-      const [q, g, l, n, s] = await Promise.all([
+      const [q, g, l, n, s, w] = await Promise.all([
         getQuotes(['^SPX', '^NDX', '^DJI', '^VIX', 'BTC-USD', 'GC=F']),
         getMovers('gainers', 5),
         getMovers('losers', 5),
         getNews(1, 10),
         getSectorPerformance(),
+        getWatchlists(),
       ]);
       indexQuotes = q;
       gainers = g;
       losers = l;
       news = n;
       sectors = s;
+      watchlists = w;
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
     } finally {
@@ -59,6 +66,8 @@
       };
     }),
   );
+
+  let defaultWatchlist = $derived(watchlists[0] ?? null);
 </script>
 
 {#if loading}
@@ -90,104 +99,125 @@
       {/each}
     </div>
 
-    <!-- Main grid: movers + news + sectors -->
-    <div class="grid grid-cols-1 gap-0.5 lg:grid-cols-3">
-      <!-- Top Movers -->
-      <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-4 panel-enter" style:animation-delay="60ms">
-        <h2 class="mb-3 text-xs font-semibold uppercase tracking-wider text-amber">Top Movers</h2>
-
-        <div class="mb-3">
-          <h3 class="mb-2 text-xs font-medium text-gain">Gainers</h3>
-          <div class="space-y-1">
-            {#each gainers as mover}
-              <a
-                href="/markets/{encodeURIComponent(mover.symbol)}"
-                class="flex items-center justify-between px-2 py-1.5 hover:bg-surface-2 transition-colors"
-              >
-                <div>
-                  <span class="text-sm font-medium text-text-primary">{mover.symbol}</span>
-                  <span class="ml-2 text-xs text-text-muted">{mover.name}</span>
+    <!-- Main panels: 3 columns on wide, stacked on narrow -->
+    <PanelGrid cols={3}>
+      <!-- Left: Movers + Watchlist stacked -->
+      <div class="space-y-0.5">
+        <Panel title="Top Movers" delay={60}>
+          {#snippet children()}
+            <div class="p-3">
+              <div class="mb-3">
+                <h3 class="mb-2 text-xs font-medium text-gain">Gainers</h3>
+                <div class="space-y-0.5">
+                  {#each gainers as mover}
+                    <a
+                      href="/markets/{encodeURIComponent(mover.symbol)}"
+                      class="flex items-center justify-between px-2 py-1.5 hover:bg-surface-2 transition-colors"
+                    >
+                      <div>
+                        <span class="text-sm font-medium text-text-primary">{mover.symbol}</span>
+                        <span class="ml-2 text-xs text-text-muted">{mover.name}</span>
+                      </div>
+                      <span class="font-mono text-sm tabular-nums text-gain">
+                        {formatPercent(mover.changePct)}
+                      </span>
+                    </a>
+                  {/each}
                 </div>
-                <span class="font-mono text-sm tabular-nums text-gain">
-                  {formatPercent(mover.changePct)}
-                </span>
-              </a>
-            {/each}
-          </div>
-        </div>
-
-        <div>
-          <h3 class="mb-2 text-xs font-medium text-loss">Losers</h3>
-          <div class="space-y-1">
-            {#each losers as mover}
-              <a
-                href="/markets/{encodeURIComponent(mover.symbol)}"
-                class="flex items-center justify-between px-2 py-1.5 hover:bg-surface-2 transition-colors"
-              >
-                <div>
-                  <span class="text-sm font-medium text-text-primary">{mover.symbol}</span>
-                  <span class="ml-2 text-xs text-text-muted">{mover.name}</span>
+              </div>
+              <div>
+                <h3 class="mb-2 text-xs font-medium text-loss">Losers</h3>
+                <div class="space-y-0.5">
+                  {#each losers as mover}
+                    <a
+                      href="/markets/{encodeURIComponent(mover.symbol)}"
+                      class="flex items-center justify-between px-2 py-1.5 hover:bg-surface-2 transition-colors"
+                    >
+                      <div>
+                        <span class="text-sm font-medium text-text-primary">{mover.symbol}</span>
+                        <span class="ml-2 text-xs text-text-muted">{mover.name}</span>
+                      </div>
+                      <span class="font-mono text-sm tabular-nums text-loss">
+                        {formatPercent(mover.changePct)}
+                      </span>
+                    </a>
+                  {/each}
                 </div>
-                <span class="font-mono text-sm tabular-nums text-loss">
-                  {formatPercent(mover.changePct)}
-                </span>
-              </a>
-            {/each}
-          </div>
-        </div>
-      </div>
-
-      <!-- News Feed -->
-      <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-4 panel-enter" style:animation-delay="120ms">
-        <h2 class="mb-3 text-xs font-semibold uppercase tracking-wider text-amber">Latest News</h2>
-        <div class="space-y-3">
-          {#each news as item}
-            <div class="border-b border-[rgba(255,255,255,0.04)] pb-2 last:border-b-0">
-              <div class="text-sm leading-tight text-text-primary">{item.headline}</div>
-              <div class="mt-1 flex items-center gap-2 text-xs text-text-muted">
-                <span
-                  class="h-1.5 w-1.5 rounded-full"
-                  class:bg-gain={item.sentiment === 'positive'}
-                  class:bg-loss={item.sentiment === 'negative'}
-                  class:bg-unchanged={item.sentiment === 'neutral'}
-                ></span>
-                <span>{item.source}</span>
-                <span class="text-text-muted">·</span>
-                <span>{new Date(item.publishedAt).toLocaleDateString()}</span>
               </div>
             </div>
-          {/each}
-        </div>
+          {/snippet}
+        </Panel>
+
+        {#if defaultWatchlist}
+          <Panel title="Watchlist" delay={100}>
+            {#snippet children()}
+              <WatchlistTable watchlist={defaultWatchlist} />
+            {/snippet}
+          </Panel>
+        {/if}
       </div>
 
-      <!-- Sector Performance -->
-      <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-4 panel-enter" style:animation-delay="180ms">
-        <h2 class="mb-3 text-xs font-semibold uppercase tracking-wider text-amber">Sector Performance</h2>
-        <div class="space-y-1">
-          {#each sectors.sort((a, b) => b.changePct - a.changePct) as sector}
-            <div class="flex items-center justify-between px-2 py-1.5">
-              <span class="text-sm text-text-secondary">{sector.sector}</span>
-              <div class="flex items-center gap-2">
-                <div class="h-1.5 w-16 overflow-hidden rounded-sm bg-surface-3">
-                  <div
-                    class="h-full rounded-sm transition-all"
-                    class:bg-gain={sector.changePct >= 0}
-                    class:bg-loss={sector.changePct < 0}
-                    style:width="{Math.min(Math.abs(sector.changePct) * 20, 100)}%"
-                  ></div>
+      <!-- Center: News -->
+      <Panel title="Latest News" delay={120}>
+        {#snippet children()}
+          <div class="p-3 space-y-2.5 max-h-[600px] overflow-y-auto">
+            {#each news as item}
+              <div class="border-b border-[rgba(255,255,255,0.04)] pb-2 last:border-b-0">
+                <div class="text-sm leading-tight text-text-primary">{item.headline}</div>
+                <div class="mt-1 flex items-center gap-2 text-xs text-text-muted">
+                  <span
+                    class="h-1.5 w-1.5 rounded-full shrink-0"
+                    class:bg-gain={item.sentiment === 'positive'}
+                    class:bg-loss={item.sentiment === 'negative'}
+                    class:bg-unchanged={item.sentiment === 'neutral'}
+                  ></span>
+                  <span>{item.source}</span>
+                  <span class="text-text-muted">·</span>
+                  <span>{relativeTime(item.publishedAt)}</span>
+                  {#each item.symbols.slice(0, 2) as sym}
+                    <a
+                      href="/markets/{encodeURIComponent(sym)}"
+                      class="font-mono text-amber hover:text-accent-hover transition-colors"
+                    >
+                      {sym}
+                    </a>
+                  {/each}
                 </div>
-                <span
-                  class="w-16 text-right font-mono text-sm tabular-nums"
-                  class:text-gain={sector.changePct >= 0}
-                  class:text-loss={sector.changePct < 0}
-                >
-                  {formatPercent(sector.changePct)}
-                </span>
               </div>
-            </div>
-          {/each}
-        </div>
-      </div>
-    </div>
+            {/each}
+          </div>
+        {/snippet}
+      </Panel>
+
+      <!-- Right: Sectors -->
+      <Panel title="Sector Performance" delay={180}>
+        {#snippet children()}
+          <div class="p-3 space-y-0.5">
+            {#each sectors.sort((a, b) => b.changePct - a.changePct) as sector}
+              <div class="flex items-center justify-between px-2 py-1.5">
+                <span class="text-sm text-text-secondary">{sector.sector}</span>
+                <div class="flex items-center gap-2">
+                  <div class="h-1.5 w-16 overflow-hidden rounded-sm bg-surface-3">
+                    <div
+                      class="h-full rounded-sm transition-all"
+                      class:bg-gain={sector.changePct >= 0}
+                      class:bg-loss={sector.changePct < 0}
+                      style:width="{Math.min(Math.abs(sector.changePct) * 20, 100)}%"
+                    ></div>
+                  </div>
+                  <span
+                    class="w-16 text-right font-mono text-sm tabular-nums"
+                    class:text-gain={sector.changePct >= 0}
+                    class:text-loss={sector.changePct < 0}
+                  >
+                    {formatPercent(sector.changePct)}
+                  </span>
+                </div>
+              </div>
+            {/each}
+          </div>
+        {/snippet}
+      </Panel>
+    </PanelGrid>
   </div>
 {/if}
