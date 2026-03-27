@@ -5,10 +5,10 @@
   import TradingChart from '$lib/components/charts/TradingChart.svelte';
   import PriceDisplay from '$lib/components/ui/PriceDisplay.svelte';
   import PercentBadge from '$lib/components/ui/PercentBadge.svelte';
-  import { ArrowLeft, Clock, BarChart3, TrendingUp, TrendingDown } from 'lucide-svelte';
+  import { priceStream } from '$lib/stores/websocket.svelte';
+  import { ArrowLeft, Clock, Radio } from 'lucide-svelte';
   import type { Quote, OHLCBar, Interval, NewsItem } from '@middling/shared';
   import { formatPrice, formatVolume, formatCurrencyCompact, relativeTime } from '@middling/shared';
-  import { INTERVALS } from '@middling/shared';
 
   let symbol = $derived($page.params.symbol ?? '');
   let quote: Quote | null = $state(null);
@@ -52,6 +52,30 @@
     }
   }
 
+  // WebSocket live price subscription
+  $effect(() => {
+    if (!symbol) return;
+    priceStream.subscribe([symbol]);
+    return () => priceStream.unsubscribe([symbol]);
+  });
+
+  // Merge REST quote with live ticks
+  let liveTick = $derived(priceStream.ticks.get(symbol));
+  let liveQuote = $derived.by((): Quote | null => {
+    if (!quote) return null;
+    if (!liveTick) return quote;
+    return {
+      ...quote,
+      price: liveTick.price,
+      change: liveTick.change,
+      changePct: liveTick.changePct,
+      volume: liveTick.volume,
+      high: Math.max(quote.high, liveTick.price),
+      low: Math.min(quote.low, liveTick.price),
+      timestamp: liveTick.timestamp,
+    };
+  });
+
   // Crosshair hover state
   let crosshairPrice: number | null = $state(null);
 
@@ -59,10 +83,10 @@
     crosshairPrice = price;
   }
 
-  // Display price: crosshair value or current quote
+  // Display price: crosshair value or live quote
   let displayPrice = $derived.by(() => {
     if (crosshairPrice !== null) return crosshairPrice;
-    if (quote) return quote.price;
+    if (liveQuote) return liveQuote.price;
     return 0;
   });
 </script>
@@ -87,43 +111,43 @@
         </div>
 
         <!-- Price display -->
-        {#if quote}
+        {#if liveQuote}
           <PriceDisplay
             price={displayPrice}
-            change={quote.change}
-            changePct={quote.changePct}
+            change={liveQuote.change}
+            changePct={liveQuote.changePct}
             size="lg"
           />
         {/if}
       </div>
 
       <!-- OHLV stats -->
-      {#if quote}
+      {#if liveQuote}
         <div class="grid grid-cols-2 gap-x-8 gap-y-1 text-right" style:animation-delay="60ms">
           <div>
             <div class="text-[10px] uppercase tracking-wider text-text-muted">Open</div>
-            <div class="font-mono text-sm tabular-nums text-text-primary">{formatPrice(quote.open)}</div>
+            <div class="font-mono text-sm tabular-nums text-text-primary">{formatPrice(liveQuote.open)}</div>
           </div>
           <div>
             <div class="text-[10px] uppercase tracking-wider text-text-muted">Prev Close</div>
-            <div class="font-mono text-sm tabular-nums text-text-primary">{formatPrice(quote.previousClose)}</div>
+            <div class="font-mono text-sm tabular-nums text-text-primary">{formatPrice(liveQuote.previousClose)}</div>
           </div>
           <div>
             <div class="text-[10px] uppercase tracking-wider text-text-muted">High</div>
-            <div class="font-mono text-sm tabular-nums text-gain">{formatPrice(quote.high)}</div>
+            <div class="font-mono text-sm tabular-nums text-gain">{formatPrice(liveQuote.high)}</div>
           </div>
           <div>
             <div class="text-[10px] uppercase tracking-wider text-text-muted">Low</div>
-            <div class="font-mono text-sm tabular-nums text-loss">{formatPrice(quote.low)}</div>
+            <div class="font-mono text-sm tabular-nums text-loss">{formatPrice(liveQuote.low)}</div>
           </div>
           <div>
             <div class="text-[10px] uppercase tracking-wider text-text-muted">Volume</div>
-            <div class="font-mono text-sm tabular-nums text-text-primary">{formatVolume(quote.volume)}</div>
+            <div class="font-mono text-sm tabular-nums text-text-primary">{formatVolume(liveQuote.volume)}</div>
           </div>
-          {#if quote.marketCap}
+          {#if liveQuote.marketCap}
             <div>
               <div class="text-[10px] uppercase tracking-wider text-text-muted">Mkt Cap</div>
-              <div class="font-mono text-sm tabular-nums text-text-primary">{formatCurrencyCompact(quote.marketCap)}</div>
+              <div class="font-mono text-sm tabular-nums text-text-primary">{formatCurrencyCompact(liveQuote.marketCap)}</div>
             </div>
           {/if}
         </div>
@@ -149,9 +173,14 @@
           </button>
         {/each}
       </div>
-      <div class="flex items-center gap-2 text-xs text-text-muted">
-        <Clock size={12} strokeWidth={1.5} />
+      <div class="flex items-center gap-3 text-xs text-text-muted">
         <span class="font-mono">{selectedInterval}</span>
+        {#if priceStream.connected}
+          <div class="flex items-center gap-1.5 text-amber">
+            <Radio size={10} strokeWidth={1.5} class="animate-pulse" />
+            <span class="text-[10px] uppercase tracking-wider">Live</span>
+          </div>
+        {/if}
       </div>
     </div>
 

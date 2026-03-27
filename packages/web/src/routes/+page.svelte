@@ -2,6 +2,7 @@
   import { getQuotes, getMovers } from '$lib/api/market';
   import { getNews } from '$lib/api/news';
   import { getSectorPerformance } from '$lib/api/sector';
+  import { priceStream } from '$lib/stores/websocket.svelte';
   import type { Quote, Mover, NewsItem, SectorPerformance } from '@middling/shared';
   import { formatPrice, formatPercent } from '@middling/shared';
 
@@ -36,6 +37,28 @@
       loading = false;
     }
   }
+
+  // Subscribe index symbols to live feed
+  const INDEX_SYMBOLS = ['^SPX', '^NDX', '^DJI', '^VIX', 'BTC-USD', 'GC=F'];
+  $effect(() => {
+    priceStream.subscribe(INDEX_SYMBOLS);
+    return () => priceStream.unsubscribe(INDEX_SYMBOLS);
+  });
+
+  // Merge REST quotes with live ticks
+  let liveIndexQuotes = $derived(
+    indexQuotes.map((q) => {
+      const tick = priceStream.ticks.get(q.symbol);
+      if (!tick) return q;
+      return {
+        ...q,
+        price: tick.price,
+        change: tick.change,
+        changePct: tick.changePct,
+        volume: tick.volume,
+      };
+    }),
+  );
 </script>
 
 {#if loading}
@@ -46,7 +69,7 @@
   <div class="space-y-0.5">
     <!-- Index cards row -->
     <div class="grid grid-cols-2 gap-0.5 md:grid-cols-3 lg:grid-cols-6">
-      {#each indexQuotes as quote, i}
+      {#each liveIndexQuotes as quote, i}
         <a
           href="/markets/{encodeURIComponent(quote.symbol)}"
           class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-3 hover:amber-glow-subtle transition-shadow panel-enter"
