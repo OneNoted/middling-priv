@@ -1,6 +1,7 @@
 <script lang="ts">
   import Sidebar from './Sidebar.svelte';
   import TopBar from './TopBar.svelte';
+  import SymbolSearch from '../market/SymbolSearch.svelte';
   import type { Snippet } from 'svelte';
 
   interface Props {
@@ -18,4 +19,5 @@
       {@render children()}
     </main>
   </div>
+  <SymbolSearch />
 </div>

@@ -10,12 +10,11 @@
     PanelLeftClose,
     PanelLeftOpen,
   } from 'lucide-svelte';
-  import type { Component } from 'svelte';
-
   interface NavItem {
     href: string;
     label: string;
-    icon: Component<{ size?: number; strokeWidth?: number; class?: string }>;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    icon: any;
   }
 
   const navItems: NavItem[] = [
