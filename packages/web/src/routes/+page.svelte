@@ -1,23 +1,21 @@
 <script lang="ts">
   import { getQuotes, getMovers, getOHLC } from '$lib/api/market';
-  import { getNews } from '$lib/api/news';
-  import { getSectorPerformance } from '$lib/api/sector';
-  import { getHeatmapData } from '$lib/api/sector';
+  import { getSectorPerformance, getHeatmapData } from '$lib/api/sector';
   import { getWatchlists } from '$lib/api/watchlist';
   import { priceStream } from '$lib/stores/websocket.svelte';
   import Panel from '$lib/components/layout/Panel.svelte';
   import PanelGrid from '$lib/components/layout/PanelGrid.svelte';
   import TabGroup from '$lib/components/layout/TabGroup.svelte';
   import WatchlistTable from '$lib/components/watchlist/WatchlistTable.svelte';
+  import NewsFeed from '$lib/components/news/NewsFeed.svelte';
   import HeatmapChart from '$lib/components/charts/HeatmapChart.svelte';
   import AreaChart from '$lib/components/charts/AreaChart.svelte';
-  import type { Quote, Mover, NewsItem, SectorPerformance, Watchlist, HeatmapNode, OHLCBar } from '@middling/shared';
-  import { formatPrice, formatPercent, relativeTime } from '@middling/shared';
+  import type { Quote, Mover, SectorPerformance, Watchlist, HeatmapNode, OHLCBar } from '@middling/shared';
+  import { formatPrice, formatPercent } from '@middling/shared';
 
   let indexQuotes: Quote[] = $state([]);
   let gainers: Mover[] = $state([]);
   let losers: Mover[] = $state([]);
-  let news: NewsItem[] = $state([]);
   let sectors: SectorPerformance[] = $state([]);
   let watchlists: Watchlist[] = $state([]);
   let heatmapData: HeatmapNode[] = $state([]);
@@ -31,11 +29,10 @@
 
   async function loadData() {
     try {
-      const [q, g, l, n, s, w, hm, spx, btc] = await Promise.all([
+      const [q, g, l, s, w, hm, spx, btc] = await Promise.all([
         getQuotes(['^SPX', '^NDX', '^DJI', '^VIX', 'BTC-USD', 'GC=F']),
         getMovers('gainers', 5),
         getMovers('losers', 5),
-        getNews(1, 10),
         getSectorPerformance(),
         getWatchlists(),
         getHeatmapData(),
@@ -45,7 +42,6 @@
       indexQuotes = q;
       gainers = g;
       losers = l;
-      news = n;
       sectors = s;
       watchlists = w;
       heatmapData = hm;
@@ -173,32 +169,7 @@
       <!-- Center: News -->
       <Panel title="Latest News" delay={120}>
         {#snippet children()}
-          <div class="p-3 space-y-2.5 max-h-[600px] overflow-y-auto">
-            {#each news as item}
-              <div class="border-b border-[rgba(255,255,255,0.04)] pb-2 last:border-b-0">
-                <div class="text-sm leading-tight text-text-primary">{item.headline}</div>
-                <div class="mt-1 flex items-center gap-2 text-xs text-text-muted">
-                  <span
-                    class="h-1.5 w-1.5 rounded-full shrink-0"
-                    class:bg-gain={item.sentiment === 'positive'}
-                    class:bg-loss={item.sentiment === 'negative'}
-                    class:bg-unchanged={item.sentiment === 'neutral'}
-                  ></span>
-                  <span>{item.source}</span>
-                  <span class="text-text-muted">·</span>
-                  <span>{relativeTime(item.publishedAt)}</span>
-                  {#each item.symbols.slice(0, 2) as sym}
-                    <a
-                      href="/markets/{encodeURIComponent(sym)}"
-                      class="font-mono text-amber hover:text-accent-hover transition-colors"
-                    >
-                      {sym}
-                    </a>
-                  {/each}
-                </div>
-              </div>
-            {/each}
-          </div>
+          <NewsFeed compact maxHeight="500px" />
         {/snippet}
       </Panel>
 

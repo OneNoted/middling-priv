@@ -6,9 +6,11 @@
   import PriceDisplay from '$lib/components/ui/PriceDisplay.svelte';
   import PercentBadge from '$lib/components/ui/PercentBadge.svelte';
   import { priceStream } from '$lib/stores/websocket.svelte';
+  import NewsItemComponent from '$lib/components/news/NewsItem.svelte';
+  import Panel from '$lib/components/layout/Panel.svelte';
   import { ArrowLeft, Clock, Radio } from 'lucide-svelte';
   import type { Quote, OHLCBar, Interval, NewsItem } from '@middling/shared';
-  import { formatPrice, formatVolume, formatCurrencyCompact, relativeTime } from '@middling/shared';
+  import { formatPrice, formatVolume, formatCurrencyCompact } from '@middling/shared';
 
   let symbol = $derived($page.params.symbol ?? '');
   let quote: Quote | null = $state(null);
@@ -207,26 +209,14 @@
 
   <!-- Bottom row: news for this symbol -->
   {#if news.length > 0}
-    <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-4 panel-enter" style:animation-delay="80ms">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-amber mb-3">Related News</h2>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {#each news.slice(0, 6) as item}
-          <div class="border-b border-[rgba(255,255,255,0.04)] pb-2 last:border-b-0 md:border-b-0 md:pb-0">
-            <div class="text-sm leading-tight text-text-primary">{item.headline}</div>
-            <div class="mt-1 flex items-center gap-2 text-xs text-text-muted">
-              <span
-                class="h-1.5 w-1.5 rounded-full"
-                class:bg-gain={item.sentiment === 'positive'}
-                class:bg-loss={item.sentiment === 'negative'}
-                class:bg-unchanged={item.sentiment === 'neutral'}
-              ></span>
-              <span>{item.source}</span>
-              <span class="text-text-muted">·</span>
-              <span>{relativeTime(item.publishedAt)}</span>
-            </div>
-          </div>
-        {/each}
-      </div>
-    </div>
+    <Panel title="Related News" delay={80}>
+      {#snippet children()}
+        <div class="max-h-80 overflow-y-auto">
+          {#each news.slice(0, 8) as item}
+            <NewsItemComponent {item} compact />
+          {/each}
+        </div>
+      {/snippet}
+    </Panel>
   {/if}
 </div>
