@@ -1,13 +1,17 @@
 <script lang="ts">
-  import { getQuotes, getMovers } from '$lib/api/market';
+  import { getQuotes, getMovers, getOHLC } from '$lib/api/market';
   import { getNews } from '$lib/api/news';
   import { getSectorPerformance } from '$lib/api/sector';
+  import { getHeatmapData } from '$lib/api/sector';
   import { getWatchlists } from '$lib/api/watchlist';
   import { priceStream } from '$lib/stores/websocket.svelte';
   import Panel from '$lib/components/layout/Panel.svelte';
   import PanelGrid from '$lib/components/layout/PanelGrid.svelte';
+  import TabGroup from '$lib/components/layout/TabGroup.svelte';
   import WatchlistTable from '$lib/components/watchlist/WatchlistTable.svelte';
-  import type { Quote, Mover, NewsItem, SectorPerformance, Watchlist } from '@middling/shared';
+  import HeatmapChart from '$lib/components/charts/HeatmapChart.svelte';
+  import AreaChart from '$lib/components/charts/AreaChart.svelte';
+  import type { Quote, Mover, NewsItem, SectorPerformance, Watchlist, HeatmapNode, OHLCBar } from '@middling/shared';
   import { formatPrice, formatPercent, relativeTime } from '@middling/shared';
 
   let indexQuotes: Quote[] = $state([]);
@@ -16,6 +20,9 @@
   let news: NewsItem[] = $state([]);
   let sectors: SectorPerformance[] = $state([]);
   let watchlists: Watchlist[] = $state([]);
+  let heatmapData: HeatmapNode[] = $state([]);
+  let spxHistory: OHLCBar[] = $state([]);
+  let btcHistory: OHLCBar[] = $state([]);
   let loading = $state(true);
 
   $effect(() => {
@@ -24,13 +31,16 @@
 
   async function loadData() {
     try {
-      const [q, g, l, n, s, w] = await Promise.all([
+      const [q, g, l, n, s, w, hm, spx, btc] = await Promise.all([
         getQuotes(['^SPX', '^NDX', '^DJI', '^VIX', 'BTC-USD', 'GC=F']),
         getMovers('gainers', 5),
         getMovers('losers', 5),
         getNews(1, 10),
         getSectorPerformance(),
         getWatchlists(),
+        getHeatmapData(),
+        getOHLC('^SPX', '1D', 90),
+        getOHLC('BTC-USD', '1D', 90),
       ]);
       indexQuotes = q;
       gainers = g;
@@ -38,6 +48,9 @@
       news = n;
       sectors = s;
       watchlists = w;
+      heatmapData = hm;
+      spxHistory = spx;
+      btcHistory = btc;
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
     } finally {
@@ -218,6 +231,40 @@
           </div>
         {/snippet}
       </Panel>
+    </PanelGrid>
+
+    <!-- Bottom row: visualizations -->
+    <PanelGrid cols={2}>
+      <!-- Market Heatmap -->
+      <Panel title="Market Heatmap" delay={220}>
+        {#snippet children()}
+          {#if heatmapData.length > 0}
+            <HeatmapChart data={heatmapData} height="360px" />
+          {/if}
+        {/snippet}
+      </Panel>
+
+      <!-- Trend Charts -->
+      <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 panel-enter" style:animation-delay="260ms">
+        <TabGroup
+          tabs={[
+            { id: 'spx', label: 'S&P 500' },
+            { id: 'btc', label: 'Bitcoin' },
+          ]}
+        >
+          {#snippet children(tab)}
+            <div class="p-2">
+              {#if tab === 'spx' && spxHistory.length > 0}
+                <AreaChart data={spxHistory} label="S&P 500" height="320px" />
+              {:else if tab === 'btc' && btcHistory.length > 0}
+                <AreaChart data={btcHistory} label="BTC-USD" height="320px" />
+              {:else}
+                <div class="flex items-center justify-center h-[320px] text-text-muted text-sm">Loading...</div>
+              {/if}
+            </div>
+          {/snippet}
+        </TabGroup>
+      </div>
     </PanelGrid>
   </div>
 {/if}
