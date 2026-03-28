@@ -131,3 +131,16 @@ html {
 .panel-enter {
   animation: panel-enter 200ms ease-out both;
 }
+
+/* ─── Loading Skeleton Shimmer ─── */
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #1a1a1e 25%, #242428 50%, #1a1a1e 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}

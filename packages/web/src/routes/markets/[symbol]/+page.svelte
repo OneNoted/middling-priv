@@ -3,12 +3,14 @@
   import { getQuote, getOHLC } from '$lib/api/market';
   import { getNewsForSymbol } from '$lib/api/news';
   import TradingChart from '$lib/components/charts/TradingChart.svelte';
+  import type { IndicatorConfig } from '$lib/components/charts/TradingChart.svelte';
+  import IndicatorToggle from '$lib/components/charts/IndicatorToggle.svelte';
   import PriceDisplay from '$lib/components/ui/PriceDisplay.svelte';
   import PercentBadge from '$lib/components/ui/PercentBadge.svelte';
   import { priceStream } from '$lib/stores/websocket.svelte';
   import NewsItemComponent from '$lib/components/news/NewsItem.svelte';
   import Panel from '$lib/components/layout/Panel.svelte';
-  import { ArrowLeft, Clock, Radio } from 'lucide-svelte';
+  import { ArrowLeft, Radio } from 'lucide-svelte';
   import type { Quote, OHLCBar, Interval, NewsItem } from '@middling/shared';
   import { formatPrice, formatVolume, formatCurrencyCompact } from '@middling/shared';
 
@@ -19,6 +21,7 @@
   let selectedInterval: Interval = $state('1D');
   let loading = $state(true);
   let chartComponent = $state<TradingChart | undefined>(undefined);
+  let activeIndicators: IndicatorConfig[] = $state([]);
 
   const QUICK_INTERVALS: { value: Interval; label: string }[] = [
     { value: '1m', label: '1m' },
@@ -176,7 +179,7 @@
         {/each}
       </div>
       <div class="flex items-center gap-3 text-xs text-text-muted">
-        <span class="font-mono">{selectedInterval}</span>
+        <IndicatorToggle bind:active={activeIndicators} />
         {#if priceStream.connected}
           <div class="flex items-center gap-1.5 text-amber">
             <Radio size={10} strokeWidth={1.5} class="animate-pulse" />
@@ -193,6 +196,7 @@
           bind:this={chartComponent}
           data={ohlcData}
           height={480}
+          indicators={activeIndicators}
           onCrosshairMove={handleCrosshairMove}
         />
       {:else if loading}

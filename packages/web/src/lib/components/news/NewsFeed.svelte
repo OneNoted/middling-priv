@@ -1,5 +1,6 @@
 <script lang="ts">
   import NewsItemComponent from './NewsItem.svelte';
+  import LoadingSkeleton from '$lib/components/ui/LoadingSkeleton.svelte';
   import { getNews } from '$lib/api/news';
   import type { NewsItem } from '@middling/shared';
   import { ChevronDown } from 'lucide-svelte';
@@ -54,8 +55,10 @@
   {/each}
 
   {#if loading && items.length === 0}
-    <div class="flex items-center justify-center py-8">
-      <span class="text-text-muted text-sm">Loading news...</span>
+    <div class="p-3 space-y-4">
+      {#each Array(4) as _}
+        <LoadingSkeleton variant="text" lines={2} />
+      {/each}
     </div>
   {/if}
 

@@ -10,6 +10,7 @@
   import NewsFeed from '$lib/components/news/NewsFeed.svelte';
   import HeatmapChart from '$lib/components/charts/HeatmapChart.svelte';
   import AreaChart from '$lib/components/charts/AreaChart.svelte';
+  import LoadingSkeleton from '$lib/components/ui/LoadingSkeleton.svelte';
   import type { Quote, Mover, SectorPerformance, Watchlist, HeatmapNode, OHLCBar } from '@middling/shared';
   import { formatPrice, formatPercent } from '@middling/shared';
 
@@ -80,8 +81,21 @@
 </script>
 
 {#if loading}
-  <div class="flex items-center justify-center py-24">
-    <span class="text-text-muted text-sm">Loading dashboard...</span>
+  <div class="space-y-0.5">
+    <div class="grid grid-cols-2 gap-0.5 md:grid-cols-3 lg:grid-cols-6">
+      {#each Array(6) as _, i}
+        <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-3 panel-enter" style:animation-delay="{i * 40}ms">
+          <LoadingSkeleton variant="text" lines={3} />
+        </div>
+      {/each}
+    </div>
+    <div class="grid grid-cols-1 gap-0.5 lg:grid-cols-3">
+      {#each Array(3) as _}
+        <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-4">
+          <LoadingSkeleton variant="text" lines={8} />
+        </div>
+      {/each}
+    </div>
   </div>
 {:else}
   <div class="space-y-0.5">

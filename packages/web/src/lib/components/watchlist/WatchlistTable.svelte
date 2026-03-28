@@ -1,5 +1,6 @@
 <script lang="ts">
   import WatchlistRow from './WatchlistRow.svelte';
+  import LoadingSkeleton from '$lib/components/ui/LoadingSkeleton.svelte';
   import { priceStream } from '$lib/stores/websocket.svelte';
   import { getQuotes } from '$lib/api/market';
   import type { Quote, Watchlist } from '@middling/shared';
@@ -53,9 +54,9 @@
 
   <!-- Rows -->
   {#if loading}
-    <div class="flex items-center justify-center py-8">
-      <span class="text-text-muted text-sm">Loading...</span>
-    </div>
+    {#each Array(Math.min(watchlist.symbols.length, 5)) as _}
+      <LoadingSkeleton variant="row" />
+    {/each}
   {:else if watchlist.symbols.length === 0}
     <div class="flex items-center justify-center py-8">
       <span class="text-text-muted text-sm">No symbols in watchlist</span>
