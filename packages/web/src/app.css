@@ -144,3 +144,29 @@ html {
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
 }
+
+/* ─── Tooltip ─── */
+
+.tooltip-container {
+  position: fixed;
+  z-index: 9998;
+  pointer-events: none;
+  background: #242428;
+  color: #e8e6e3;
+  font-size: 11px;
+  font-family: 'Outfit', sans-serif;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+  animation: panel-enter 100ms ease-out;
+}
+
+/* ─── Card Hover Lift ─── */
+
+@utility card-hover {
+  transition: transform 150ms ease, box-shadow 150ms ease;
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+}

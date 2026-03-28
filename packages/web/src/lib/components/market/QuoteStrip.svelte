@@ -9,11 +9,13 @@
   let quotes: Map<string, Quote> = $state(new Map());
 
   $effect(() => {
-    getQuotes(STRIP_SYMBOLS).then((q) => {
-      const map = new Map<string, Quote>();
-      for (const quote of q) map.set(quote.symbol, quote);
-      quotes = map;
-    });
+    getQuotes(STRIP_SYMBOLS)
+      .then((q) => {
+        const map = new Map<string, Quote>();
+        for (const quote of q) map.set(quote.symbol, quote);
+        quotes = map;
+      })
+      .catch((err) => console.error('QuoteStrip fetch failed:', err));
     priceStream.subscribe(STRIP_SYMBOLS);
     return () => priceStream.unsubscribe(STRIP_SYMBOLS);
   });

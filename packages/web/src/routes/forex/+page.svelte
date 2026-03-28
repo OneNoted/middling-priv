@@ -13,16 +13,23 @@
   let loading = $state(true);
 
   $effect(() => {
-    getQuotes(ALL_SYMBOLS).then((q) => {
-      const map = new Map<string, Quote>();
-      for (const quote of q) map.set(quote.symbol, quote);
-      quotes = map;
-      loading = false;
-    });
-
+    loadData();
     priceStream.subscribe(ALL_SYMBOLS);
     return () => priceStream.unsubscribe(ALL_SYMBOLS);
   });
+
+  async function loadData() {
+    try {
+      const q = await getQuotes(ALL_SYMBOLS);
+      const map = new Map<string, Quote>();
+      for (const quote of q) map.set(quote.symbol, quote);
+      quotes = map;
+    } catch (err) {
+      console.error('Failed to load forex data:', err);
+    } finally {
+      loading = false;
+    }
+  }
 
   function getLive(symbol: string) {
     const base = quotes.get(symbol);

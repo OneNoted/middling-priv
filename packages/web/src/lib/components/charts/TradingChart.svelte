@@ -6,6 +6,7 @@
     CandlestickData,
     Time,
   } from 'lightweight-charts';
+  import { untrack } from 'svelte';
   import type { OHLCBar } from '@middling/shared';
   import { computeSMA, computeEMA } from '@middling/shared';
 
@@ -27,12 +28,16 @@
   let { data, height = 500, indicators = [], onCrosshairMove }: Props = $props();
 
   let container = $state<HTMLDivElement | undefined>(undefined);
-  let chart: IChartApi | undefined = $state(undefined);
-  let candleSeries: ISeriesApi<'Candlestick'> | undefined = $state(undefined);
-  let volumeSeries: ISeriesApi<'Histogram'> | undefined = $state(undefined);
-  let indicatorSeries = $state(new Map<string, ISeriesApi<'Line'>>());
 
-  // Theme colors
+  // Non-reactive refs — these are internal to the chart, not UI state
+  let chart: IChartApi | undefined;
+  let candleSeries: ISeriesApi<'Candlestick'> | undefined;
+  let volumeSeries: ISeriesApi<'Histogram'> | undefined;
+  let indicatorMap = new Map<string, ISeriesApi<'Line'>>();
+
+  // Signal for data effects to know chart is ready
+  let chartReady = $state(false);
+
   const CHART_BG = '#0a0a0b';
   const GRID_COLOR = 'rgba(255, 255, 255, 0.03)';
   const BORDER_COLOR = 'rgba(255, 255, 255, 0.06)';
@@ -43,9 +48,14 @@
   const VOLUME_UP = 'rgba(62, 207, 142, 0.15)';
   const VOLUME_DOWN = 'rgba(224, 82, 82, 0.15)';
 
-  // Create chart on mount
+  // Create chart once when container mounts
   $effect(() => {
     if (!container) return;
+
+    // Read height and onCrosshairMove outside the tracked scope
+    // so they don't cause chart recreation
+    const h = untrack(() => height);
+    const crosshairCb = untrack(() => onCrosshairMove);
 
     chart = createChart(container, {
       layout: {
@@ -59,7 +69,7 @@
         horzLines: { color: GRID_COLOR },
       },
       width: container.clientWidth,
-      height,
+      height: h,
       crosshair: {
         mode: CrosshairMode.Normal,
         vertLine: { color: CROSSHAIR_COLOR, width: 1, style: 2, labelBackgroundColor: '#d4a853' },
@@ -83,15 +93,15 @@
 
     chart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
 
-    if (onCrosshairMove) {
+    if (crosshairCb) {
       chart.subscribeCrosshairMove((param) => {
         if (!param.time || !param.seriesData) {
-          onCrosshairMove(null, null);
+          crosshairCb(null, null);
           return;
         }
         const candleData = param.seriesData.get(candleSeries!) as CandlestickData<Time> | undefined;
         if (candleData) {
-          onCrosshairMove(candleData.close, param.time);
+          crosshairCb(candleData.close, param.time);
         }
       });
     }
@@ -102,19 +112,22 @@
     });
     ro.observe(container);
 
+    chartReady = true;
+
     return () => {
       ro.disconnect();
       chart?.remove();
       chart = undefined;
       candleSeries = undefined;
       volumeSeries = undefined;
-      indicatorSeries = new Map();
+      indicatorMap.clear();
+      chartReady = false;
     };
   });
 
-  // Data effect
+  // Data effect — only depends on chartReady + data
   $effect(() => {
-    if (!candleSeries || !volumeSeries || !data.length) return;
+    if (!chartReady || !candleSeries || !volumeSeries || !data.length) return;
 
     candleSeries.setData(
       data.map((bar) => ({
@@ -129,29 +142,31 @@
     );
   });
 
-  // Indicator overlay effect
+  // Indicator overlay effect — depends on chartReady + data + indicators
   $effect(() => {
-    if (!chart || !data.length) return;
+    if (!chartReady || !chart || !data.length) return;
 
-    const wantedIds = new Set(indicators.map((i) => i.id));
+    // Read indicators to track as dependency
+    const wanted = indicators;
+    const wantedIds = new Set(wanted.map((i) => i.id));
 
     // Remove series no longer wanted
-    for (const [id, series] of indicatorSeries) {
+    for (const [id, series] of indicatorMap) {
       if (!wantedIds.has(id)) {
         chart.removeSeries(series);
-        indicatorSeries.delete(id);
+        indicatorMap.delete(id);
       }
     }
 
     // Add or update each indicator
-    for (const config of indicators) {
+    for (const config of wanted) {
       const points = config.type === 'sma'
         ? computeSMA(data, config.period)
         : computeEMA(data, config.period);
 
       const lineData = points.map((p) => ({ time: p.time as Time, value: p.value }));
 
-      let series = indicatorSeries.get(config.id);
+      let series = indicatorMap.get(config.id);
       if (!series) {
         series = chart.addSeries(LineSeries, {
           color: config.color,
@@ -159,12 +174,10 @@
           lastValueVisible: false,
           priceLineVisible: false,
         });
-        indicatorSeries.set(config.id, series);
+        indicatorMap.set(config.id, series);
       }
       series.setData(lineData);
     }
-
-    indicatorSeries = new Map(indicatorSeries);
   });
 
   export function updateLastBar(bar: OHLCBar): void {

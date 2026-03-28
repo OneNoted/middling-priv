@@ -9,7 +9,7 @@ export function getQuotes(symbols: string[]): Promise<Quote[]> {
   return apiFetch<Quote[]>(`/api/market/quotes?symbols=${symbols.map(encodeURIComponent).join(',')}`);
 }
 
-export function getOHLC(symbol: string, interval: Interval = '1D', limit: number = 500): Promise<OHLCBar[]> {
+export function getOHLC(symbol: string, interval: Interval = '1D', limit: number = 200): Promise<OHLCBar[]> {
   return apiFetch<OHLCBar[]>(
     `/api/market/ohlc/${encodeURIComponent(symbol)}?interval=${interval}&limit=${limit}`,
   );

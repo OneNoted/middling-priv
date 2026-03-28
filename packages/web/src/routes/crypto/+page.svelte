@@ -18,22 +18,29 @@
   let loading = $state(true);
 
   $effect(() => {
-    Promise.all([
-      getQuotes(CRYPTO_SYMBOLS),
-      getOHLC('BTC-USD', '1D', 90),
-      getOHLC('ETH-USD', '1D', 90),
-    ]).then(([q, btc, eth]) => {
+    loadData();
+    priceStream.subscribe(CRYPTO_SYMBOLS);
+    return () => priceStream.unsubscribe(CRYPTO_SYMBOLS);
+  });
+
+  async function loadData() {
+    try {
+      const [q, btc, eth] = await Promise.all([
+        getQuotes(CRYPTO_SYMBOLS),
+        getOHLC('BTC-USD', '1D', 90),
+        getOHLC('ETH-USD', '1D', 90),
+      ]);
       const map = new Map<string, Quote>();
       for (const quote of q) map.set(quote.symbol, quote);
       quotes = map;
       btcHistory = btc;
       ethHistory = eth;
+    } catch (err) {
+      console.error('Failed to load crypto data:', err);
+    } finally {
       loading = false;
-    });
-
-    priceStream.subscribe(CRYPTO_SYMBOLS);
-    return () => priceStream.unsubscribe(CRYPTO_SYMBOLS);
-  });
+    }
+  }
 
   function getLive(symbol: string) {
     const base = quotes.get(symbol);

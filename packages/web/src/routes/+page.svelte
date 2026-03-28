@@ -191,7 +191,7 @@
       <Panel title="Sector Performance" delay={180}>
         {#snippet children()}
           <div class="p-3 space-y-0.5">
-            {#each sectors.sort((a, b) => b.changePct - a.changePct) as sector}
+            {#each sectors.toSorted((a, b) => b.changePct - a.changePct) as sector}
               <div class="flex items-center justify-between px-2 py-1.5">
                 <span class="text-sm text-text-secondary">{sector.sector}</span>
                 <div class="flex items-center gap-2">

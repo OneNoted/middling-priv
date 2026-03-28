@@ -4,6 +4,7 @@
   import Panel from '$lib/components/layout/Panel.svelte';
   import TabGroup from '$lib/components/layout/TabGroup.svelte';
   import MiniChart from '$lib/components/charts/MiniChart.svelte';
+  import { keyboardNav } from '$lib/actions/keyboard-nav';
   import {
     EQUITIES, CRYPTO, FOREX, COMMODITIES, INDICES, ALL_SYMBOLS,
     formatPrice, formatPercent, formatVolume,
@@ -95,7 +96,7 @@
 
   <!-- Table -->
   <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 panel-enter" style:animation-delay="40ms">
-    <TabGroup tabs={TABS} bind:active={activeTab}>
+    <TabGroup tabs={TABS} bind:active={activeTab} keyboardEnabled>
       {#snippet children(tab)}
         <!-- Table header -->
         <div class="flex items-center gap-2 px-4 py-2 border-b border-[rgba(255,255,255,0.04)] text-[10px] uppercase tracking-wider text-text-muted">
@@ -114,7 +115,7 @@
             <span class="text-text-muted text-sm">Loading...</span>
           </div>
         {:else}
-          <div class="max-h-[calc(100vh-240px)] overflow-y-auto">
+          <div class="max-h-[calc(100vh-240px)] overflow-y-auto" use:keyboardNav={{ itemSelector: 'a' }}>
             {#each visibleSymbols as info}
               {@const price = getPrice(info.symbol)}
               {@const changePct = getChangePct(info.symbol)}

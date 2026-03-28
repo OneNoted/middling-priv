@@ -3,5 +3,14 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-	plugins: [tailwindcss(), sveltekit()]
+	plugins: [tailwindcss(), sveltekit()],
+	server: {
+		proxy: {
+			'/api': 'http://localhost:4100',
+			'/ws': {
+				target: 'ws://localhost:4100',
+				ws: true,
+			},
+		},
+	},
 });

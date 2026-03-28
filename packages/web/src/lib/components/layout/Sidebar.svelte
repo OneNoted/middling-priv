@@ -26,7 +26,21 @@
     { href: '/watchlists', label: 'Watchlists', icon: Star },
   ];
 
-  let collapsed = $state(false);
+  let autoCollapsed = $state(false);
+  let manualOverride = $state<boolean | null>(null);
+  let collapsed = $derived(manualOverride ?? autoCollapsed);
+
+  // Auto-collapse on narrow viewports
+  $effect(() => {
+    const mql = window.matchMedia('(max-width: 768px)');
+    function handle(e: MediaQueryListEvent | MediaQueryList) {
+      autoCollapsed = e.matches;
+      manualOverride = null;
+    }
+    handle(mql);
+    mql.addEventListener('change', handle);
+    return () => mql.removeEventListener('change', handle);
+  });
 </script>
 
 <aside
@@ -39,7 +53,7 @@
       <span class="text-sm font-semibold text-amber tracking-widest">MIDDLING</span>
     {/if}
     <button
-      onclick={() => collapsed = !collapsed}
+      onclick={() => manualOverride = !collapsed}
       class="flex h-7 w-7 items-center justify-center text-text-muted hover:text-amber transition-colors"
       title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
     >
