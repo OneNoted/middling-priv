@@ -99,17 +99,20 @@
 <svelte:window onkeydown={handleGlobalKeydown} />
 
 {#if open}
-  <!-- Backdrop -->
-  <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-  <div
-    class="fixed inset-0 z-50 flex items-start justify-center pt-[15vh] bg-black/60 backdrop-blur-sm"
-    onclick={close}
-  >
+  <div class="fixed inset-0 z-50 flex items-start justify-center pt-[15vh]">
+    <button
+      type="button"
+      class="absolute inset-0 bg-black/60 backdrop-blur-sm"
+      aria-label="Close symbol search"
+      onclick={close}
+    ></button>
+
     <!-- Panel -->
-    <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
     <div
-      class="w-full max-w-lg border border-border-strong bg-surface-1 shadow-2xl panel-enter"
-      onclick={(e) => e.stopPropagation()}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Symbol search"
+      class="relative z-10 w-full max-w-lg border border-border-strong bg-surface-1 shadow-2xl panel-enter"
     >
       <!-- Search input -->
       <div class="flex items-center gap-3 border-b border-border px-4 py-3">
