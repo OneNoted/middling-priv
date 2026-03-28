@@ -16,14 +16,14 @@
 </script>
 
 {#if error}
-  <div class="border border-[rgba(224,82,82,0.2)] bg-loss-bg p-6 text-center panel-enter">
+  <div class="border border-loss-border bg-loss-bg p-6 text-center panel-enter">
     <AlertTriangle size={20} strokeWidth={1.5} class="mx-auto text-loss mb-2" />
     <div class="text-loss text-sm font-medium mb-1">Something went wrong</div>
     <div class="text-text-muted text-xs mb-3">{message}</div>
     {#if onRetry}
       <button
         onclick={onRetry}
-        class="text-xs text-amber hover:text-accent-hover transition-colors px-3 py-1.5 border border-[rgba(255,255,255,0.06)]"
+        class="text-xs text-amber hover:text-accent-hover transition-colors px-3 py-1.5 border border-border"
       >
         Try again
       </button>

@@ -10,6 +10,9 @@
   import NewsFeed from '$lib/components/news/NewsFeed.svelte';
   import HeatmapChart from '$lib/components/charts/HeatmapChart.svelte';
   import AreaChart from '$lib/components/charts/AreaChart.svelte';
+  import MacroStrip from '$lib/components/economic/MacroStrip.svelte';
+  import PerformanceTable from '$lib/components/market/PerformanceTable.svelte';
+  import MarketBreadth from '$lib/components/market/MarketBreadth.svelte';
   import LoadingSkeleton from '$lib/components/ui/LoadingSkeleton.svelte';
   import type { Quote, Mover, SectorPerformance, Watchlist, HeatmapNode, OHLCBar } from '@middling/shared';
   import { formatPrice, formatPercent } from '@middling/shared';
@@ -84,14 +87,14 @@
   <div class="space-y-0.5">
     <div class="grid grid-cols-2 gap-0.5 md:grid-cols-3 lg:grid-cols-6">
       {#each Array(6) as _, i}
-        <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-3 panel-enter" style:animation-delay="{i * 40}ms">
+        <div class="border border-border bg-surface-1 p-3 panel-enter" style:animation-delay="{i * 40}ms">
           <LoadingSkeleton variant="text" lines={3} />
         </div>
       {/each}
     </div>
     <div class="grid grid-cols-1 gap-0.5 lg:grid-cols-3">
       {#each Array(3) as _}
-        <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-4">
+        <div class="border border-border bg-surface-1 p-4">
           <LoadingSkeleton variant="text" lines={8} />
         </div>
       {/each}
@@ -99,12 +102,15 @@
   </div>
 {:else}
   <div class="space-y-0.5">
+    <!-- Macro indicators -->
+    <MacroStrip />
+
     <!-- Index cards row -->
     <div class="grid grid-cols-2 gap-0.5 md:grid-cols-3 lg:grid-cols-6">
       {#each liveIndexQuotes as quote, i}
         <a
           href="/markets/{encodeURIComponent(quote.symbol)}"
-          class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-3 hover:amber-glow-subtle transition-shadow panel-enter"
+          class="border border-border bg-surface-1 p-3 hover:amber-glow-subtle transition-shadow panel-enter"
           style:animation-delay="{i * 40}ms"
         >
           <div class="text-xs text-text-muted">{quote.name}</div>
@@ -187,35 +193,43 @@
         {/snippet}
       </Panel>
 
-      <!-- Right: Sectors -->
-      <Panel title="Sector Performance" delay={180}>
-        {#snippet children()}
-          <div class="p-3 space-y-0.5">
-            {#each sectors.toSorted((a, b) => b.changePct - a.changePct) as sector}
-              <div class="flex items-center justify-between px-2 py-1.5">
-                <span class="text-sm text-text-secondary">{sector.sector}</span>
-                <div class="flex items-center gap-2">
-                  <div class="h-1.5 w-16 overflow-hidden rounded-sm bg-surface-3">
-                    <div
-                      class="h-full rounded-sm transition-all"
-                      class:bg-gain={sector.changePct >= 0}
-                      class:bg-loss={sector.changePct < 0}
-                      style:width="{Math.min(Math.abs(sector.changePct) * 20, 100)}%"
-                    ></div>
+      <!-- Right: Sectors + Breadth -->
+      <div class="space-y-0.5">
+        <Panel title="Sector Performance" delay={180}>
+          {#snippet children()}
+            <div class="p-3 space-y-0.5">
+              {#each sectors.toSorted((a, b) => b.changePct - a.changePct) as sector}
+                <div class="flex items-center justify-between px-2 py-1.5">
+                  <span class="text-sm text-text-secondary">{sector.sector}</span>
+                  <div class="flex items-center gap-2">
+                    <div class="h-1.5 w-16 overflow-hidden rounded-sm bg-surface-3">
+                      <div
+                        class="h-full rounded-sm transition-all"
+                        class:bg-gain={sector.changePct >= 0}
+                        class:bg-loss={sector.changePct < 0}
+                        style:width="{Math.min(Math.abs(sector.changePct) * 20, 100)}%"
+                      ></div>
+                    </div>
+                    <span
+                      class="w-16 text-right font-mono text-sm tabular-nums"
+                      class:text-gain={sector.changePct >= 0}
+                      class:text-loss={sector.changePct < 0}
+                    >
+                      {formatPercent(sector.changePct)}
+                    </span>
                   </div>
-                  <span
-                    class="w-16 text-right font-mono text-sm tabular-nums"
-                    class:text-gain={sector.changePct >= 0}
-                    class:text-loss={sector.changePct < 0}
-                  >
-                    {formatPercent(sector.changePct)}
-                  </span>
                 </div>
-              </div>
-            {/each}
-          </div>
-        {/snippet}
-      </Panel>
+              {/each}
+            </div>
+          {/snippet}
+        </Panel>
+
+        <Panel title="Market Breadth" delay={200}>
+          {#snippet children()}
+            <MarketBreadth />
+          {/snippet}
+        </Panel>
+      </div>
     </PanelGrid>
 
     <!-- Bottom row: visualizations -->
@@ -230,7 +244,7 @@
       </Panel>
 
       <!-- Trend Charts -->
-      <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 panel-enter" style:animation-delay="260ms">
+      <div class="border border-border bg-surface-1 panel-enter" style:animation-delay="260ms">
         <TabGroup
           tabs={[
             { id: 'spx', label: 'S&P 500' },
@@ -251,5 +265,12 @@
         </TabGroup>
       </div>
     </PanelGrid>
+
+    <!-- Performance comparison table -->
+    <Panel title="Performance Comparison" delay={300}>
+      {#snippet children()}
+        <PerformanceTable maxHeight="500px" />
+      {/snippet}
+    </Panel>
   </div>
 {/if}

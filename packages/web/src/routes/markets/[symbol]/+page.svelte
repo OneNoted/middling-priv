@@ -98,7 +98,7 @@
 
 <div class="space-y-0.5">
   <!-- Quote header -->
-  <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-4 panel-enter">
+  <div class="border border-border bg-surface-1 p-4 panel-enter">
     <div class="flex items-start justify-between">
       <div>
         <!-- Back + symbol name -->
@@ -111,7 +111,7 @@
           </h1>
           {#if quote}
             <span class="text-sm text-text-secondary">{quote.name}</span>
-            <span class="text-[10px] uppercase tracking-wider text-text-muted px-1.5 py-0.5 border border-[rgba(255,255,255,0.06)]">{quote.assetClass}</span>
+            <span class="text-[10px] uppercase tracking-wider text-text-muted px-1.5 py-0.5 border border-border">{quote.assetClass}</span>
           {/if}
         </div>
 
@@ -161,9 +161,9 @@
   </div>
 
   <!-- Chart panel -->
-  <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 panel-enter" style:animation-delay="40ms">
+  <div class="border border-border bg-surface-1 panel-enter" style:animation-delay="40ms">
     <!-- Interval selector bar -->
-    <div class="flex items-center justify-between border-b border-[rgba(255,255,255,0.04)] px-4 py-2">
+    <div class="flex items-center justify-between border-b border-border-subtle px-4 py-2">
       <div class="flex items-center gap-1">
         {#each QUICK_INTERVALS as interval}
           <button

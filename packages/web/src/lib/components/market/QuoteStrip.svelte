@@ -36,12 +36,12 @@
   );
 </script>
 
-<div class="flex items-center gap-4 overflow-hidden">
-  <div class="flex items-center gap-4 animate-[scroll_60s_linear_infinite] whitespace-nowrap">
+<div class="flex items-center gap-3 overflow-hidden">
+  <div class="flex items-center gap-3 animate-[scroll_60s_linear_infinite] whitespace-nowrap">
     {#each items as item}
       <a
         href="/markets/{encodeURIComponent(item.symbol)}"
-        class="inline-flex items-center gap-2 text-xs hover:text-amber transition-colors shrink-0"
+        class="inline-flex items-center gap-1.5 text-[11px] hover:text-amber transition-colors shrink-0"
       >
         <span class="text-text-secondary font-medium">{item.symbol}</span>
         <span class="font-mono tabular-nums text-text-primary">{formatPrice(item.price)}</span>
@@ -53,13 +53,13 @@
           {formatPercent(item.changePct)}
         </span>
       </a>
-      <span class="text-border">|</span>
+      <span class="text-border text-[10px]">|</span>
     {/each}
     <!-- Duplicate for seamless loop -->
     {#each items as item}
       <a
         href="/markets/{encodeURIComponent(item.symbol)}"
-        class="inline-flex items-center gap-2 text-xs hover:text-amber transition-colors shrink-0"
+        class="inline-flex items-center gap-1.5 text-[11px] hover:text-amber transition-colors shrink-0"
       >
         <span class="text-text-secondary font-medium">{item.symbol}</span>
         <span class="font-mono tabular-nums text-text-primary">{formatPrice(item.price)}</span>
@@ -71,7 +71,7 @@
           {formatPercent(item.changePct)}
         </span>
       </a>
-      <span class="text-border">|</span>
+      <span class="text-border text-[10px]">|</span>
     {/each}
   </div>
 </div>

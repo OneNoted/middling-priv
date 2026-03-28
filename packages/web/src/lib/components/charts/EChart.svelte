@@ -3,17 +3,10 @@
   import { CanvasRenderer } from 'echarts/renderers';
   import { TooltipComponent, GridComponent, VisualMapComponent, LegendComponent } from 'echarts/components';
   import type { EChartsOption, SetOptionOpts } from 'echarts';
-  import { MIDDLING_THEME } from '$lib/utils/echarts-theme';
+  import { getEchartsTheme } from '$lib/utils/echarts-theme';
 
   // Register renderer + common components once
   echarts.use([CanvasRenderer, TooltipComponent, GridComponent, VisualMapComponent, LegendComponent]);
-
-  // Register theme once
-  let themeRegistered = false;
-  if (!themeRegistered) {
-    echarts.registerTheme('middling', MIDDLING_THEME);
-    themeRegistered = true;
-  }
 
   interface Props {
     option: EChartsOption;
@@ -34,6 +27,7 @@
     // Allow parent to register additional chart types
     registerCharts?.(echarts);
 
+    echarts.registerTheme('middling', getEchartsTheme());
     instance = echarts.init(container, 'middling', { renderer: 'canvas' });
 
     const ro = new ResizeObserver(() => instance?.resize());

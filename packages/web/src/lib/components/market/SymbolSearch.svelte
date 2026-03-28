@@ -1,3 +1,10 @@
+<script lang="ts" module>
+  let _openFn: (() => void) | null = null;
+  export function openSearch() {
+    _openFn?.();
+  }
+</script>
+
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { searchSymbols } from '$lib/api/market';
@@ -5,6 +12,12 @@
   import type { SymbolInfo } from '@middling/shared';
 
   let open = $state(false);
+
+  // Register opener for external callers
+  $effect(() => {
+    _openFn = () => { open = true; };
+    return () => { _openFn = null; };
+  });
   let query = $state('');
   let results: SymbolInfo[] = $state([]);
   let selectedIndex = $state(0);
@@ -95,11 +108,11 @@
     <!-- Panel -->
     <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
     <div
-      class="w-full max-w-lg border border-[rgba(255,255,255,0.08)] bg-surface-1 shadow-2xl panel-enter"
+      class="w-full max-w-lg border border-border-strong bg-surface-1 shadow-2xl panel-enter"
       onclick={(e) => e.stopPropagation()}
     >
       <!-- Search input -->
-      <div class="flex items-center gap-3 border-b border-[rgba(255,255,255,0.06)] px-4 py-3">
+      <div class="flex items-center gap-3 border-b border-border px-4 py-3">
         <Search size={16} strokeWidth={1.5} class="text-amber shrink-0" />
         <input
           bind:this={inputEl}
@@ -110,7 +123,7 @@
           placeholder="Search symbols..."
           class="flex-1 bg-transparent text-sm text-text-primary placeholder:text-text-muted outline-none"
         />
-        <kbd class="border border-[rgba(255,255,255,0.08)] px-1.5 py-0.5 text-[10px] text-text-muted font-mono">ESC</kbd>
+        <kbd class="border border-border-strong px-1.5 py-0.5 text-[10px] text-text-muted font-mono">ESC</kbd>
       </div>
 
       <!-- Results -->

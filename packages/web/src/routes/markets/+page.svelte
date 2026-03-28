@@ -82,7 +82,7 @@
 
 <div class="space-y-0.5">
   <!-- Filter bar -->
-  <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 panel-enter">
+  <div class="border border-border bg-surface-1 panel-enter">
     <div class="flex items-center gap-3 px-4 py-2">
       <input
         bind:value={filter}
@@ -95,11 +95,11 @@
   </div>
 
   <!-- Table -->
-  <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 panel-enter" style:animation-delay="40ms">
+  <div class="border border-border bg-surface-1 panel-enter" style:animation-delay="40ms">
     <TabGroup tabs={TABS} bind:active={activeTab} keyboardEnabled>
       {#snippet children(tab)}
         <!-- Table header -->
-        <div class="flex items-center gap-2 px-4 py-2 border-b border-[rgba(255,255,255,0.04)] text-[10px] uppercase tracking-wider text-text-muted">
+        <div class="flex items-center gap-2 px-4 py-2 border-b border-border-subtle text-[10px] uppercase tracking-wider text-text-muted">
           <div class="w-24 shrink-0">Symbol</div>
           <div class="flex-1">Name</div>
           <div class="w-20 shrink-0 text-center">Trend</div>
@@ -124,7 +124,7 @@
               {@const spark = priceStream.getHistory(info.symbol)}
               <a
                 href="/markets/{encodeURIComponent(info.symbol)}"
-                class="flex items-center gap-2 px-4 py-2 hover:bg-surface-2 transition-colors border-b border-[rgba(255,255,255,0.02)] last:border-b-0"
+                class="flex items-center gap-2 px-4 py-2 hover:bg-surface-2 transition-colors border-b border-border-faint last:border-b-0"
               >
                 <div class="w-24 shrink-0">
                   <span class="font-mono text-sm font-medium text-text-primary">{info.symbol}</span>

@@ -58,13 +58,13 @@
   <div class="space-y-0.5">
     <div class="grid grid-cols-1 gap-0.5 lg:grid-cols-2">
       {#each Array(2) as _, i}
-        <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-4 panel-enter" style:animation-delay="{i * 40}ms">
+        <div class="border border-border bg-surface-1 p-4 panel-enter" style:animation-delay="{i * 40}ms">
           <LoadingSkeleton variant="text" lines={2} />
           <div class="mt-3"><LoadingSkeleton variant="card" height="160px" /></div>
         </div>
       {/each}
     </div>
-    <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-4">
+    <div class="border border-border bg-surface-1 p-4">
       <div class="grid grid-cols-2 gap-0.5 lg:grid-cols-5">
         {#each Array(10) as _}
           <LoadingSkeleton variant="card" height="100px" />
@@ -80,7 +80,7 @@
         {#if hero.q}
           <a
             href="/markets/{encodeURIComponent(hero.sym)}"
-            class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-4 hover:amber-glow-subtle transition-shadow panel-enter"
+            class="border border-border bg-surface-1 p-4 hover:amber-glow-subtle transition-shadow panel-enter"
             style:animation-delay="{i * 40}ms"
           >
             <div class="flex items-start justify-between mb-3">
@@ -114,7 +114,7 @@
               {@const spark = priceStream.getHistory(info.symbol)}
               <a
                 href="/markets/{encodeURIComponent(info.symbol)}"
-                class="border border-[rgba(255,255,255,0.06)] bg-surface-0 p-3 hover:bg-surface-2 transition-colors panel-enter"
+                class="border border-border bg-surface-0 p-3 hover:bg-surface-2 transition-colors panel-enter"
                 style:animation-delay="{80 + i * 30}ms"
               >
                 <div class="flex items-center justify-between mb-2">

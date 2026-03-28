@@ -14,7 +14,7 @@
   let activeCategory = $state('all');
 </script>
 
-<div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 panel-enter">
+<div class="border border-border bg-surface-1 panel-enter">
   <TabGroup tabs={CATEGORIES} bind:active={activeCategory}>
     {#snippet children(tab)}
       <NewsFeed

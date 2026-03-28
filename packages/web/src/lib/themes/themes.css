@@ -1,0 +1,155 @@
+/* ─── Catppuccin Mocha ─── */
+
+[data-theme="mocha"] {
+  --color-surface-0: #11111b;
+  --color-surface-1: #181825;
+  --color-surface-2: #1e1e2e;
+  --color-surface-3: #313244;
+
+  --color-text-primary: #cdd6f4;
+  --color-text-primary-70: rgba(205, 214, 244, 0.7);
+  --color-text-secondary: #a6adc8;
+  --color-text-muted: #7f849c;
+
+  --color-border: rgba(255, 255, 255, 0.06);
+  --color-border-subtle: rgba(255, 255, 255, 0.04);
+  --color-border-strong: rgba(255, 255, 255, 0.08);
+  --color-border-faint: rgba(255, 255, 255, 0.02);
+  --color-grid: rgba(255, 255, 255, 0.03);
+  --color-scrollbar: rgba(255, 255, 255, 0.1);
+
+  --color-gain: #a6e3a1;
+  --color-gain-bg: rgba(166, 227, 161, 0.1);
+  --color-gain-strong: #4e8e4b;
+  --color-gain-medium: #c8eec6;
+  --color-gain-bg-deep: #212e21;
+  --color-gain-volume: rgba(166, 227, 161, 0.15);
+  --color-loss: #f38ba8;
+  --color-loss-bg: rgba(243, 139, 168, 0.1);
+  --color-loss-border: rgba(243, 139, 168, 0.2);
+  --color-loss-strong: #aa4256;
+  --color-loss-medium: #f7b5c8;
+  --color-loss-bg-deep: #2e2126;
+  --color-loss-volume: rgba(243, 139, 168, 0.15);
+  --color-unchanged: #9399b2;
+
+  --color-teal: #94e2d5;
+  --color-indicator-blue: #89b4fa;
+}
+
+/* ─── Catppuccin Macchiato ─── */
+
+[data-theme="macchiato"] {
+  --color-surface-0: #181926;
+  --color-surface-1: #1e2030;
+  --color-surface-2: #24273a;
+  --color-surface-3: #363a4f;
+
+  --color-text-primary: #cad3f5;
+  --color-text-primary-70: rgba(202, 211, 245, 0.7);
+  --color-text-secondary: #a5adcb;
+  --color-text-muted: #8087a2;
+
+  --color-border: rgba(255, 255, 255, 0.06);
+  --color-border-subtle: rgba(255, 255, 255, 0.04);
+  --color-border-strong: rgba(255, 255, 255, 0.08);
+  --color-border-faint: rgba(255, 255, 255, 0.02);
+  --color-grid: rgba(255, 255, 255, 0.03);
+  --color-scrollbar: rgba(255, 255, 255, 0.1);
+
+  --color-gain: #a6da95;
+  --color-gain-bg: rgba(166, 218, 149, 0.1);
+  --color-gain-strong: #4e8948;
+  --color-gain-medium: #c8eabd;
+  --color-gain-bg-deep: #21292a;
+  --color-gain-volume: rgba(166, 218, 149, 0.15);
+  --color-loss: #ed8796;
+  --color-loss-bg: rgba(237, 135, 150, 0.1);
+  --color-loss-border: rgba(237, 135, 150, 0.2);
+  --color-loss-strong: #a64050;
+  --color-loss-medium: #f4b3be;
+  --color-loss-bg-deep: #2c2130;
+  --color-loss-volume: rgba(237, 135, 150, 0.15);
+  --color-unchanged: #939ab7;
+
+  --color-teal: #8bd5ca;
+  --color-indicator-blue: #8aadf4;
+}
+
+/* ─── Catppuccin Frappé ─── */
+
+[data-theme="frappe"] {
+  --color-surface-0: #232634;
+  --color-surface-1: #292c3c;
+  --color-surface-2: #303446;
+  --color-surface-3: #414559;
+
+  --color-text-primary: #c6d0f5;
+  --color-text-primary-70: rgba(198, 208, 245, 0.7);
+  --color-text-secondary: #a5adce;
+  --color-text-muted: #838ba7;
+
+  --color-border: rgba(255, 255, 255, 0.06);
+  --color-border-subtle: rgba(255, 255, 255, 0.04);
+  --color-border-strong: rgba(255, 255, 255, 0.08);
+  --color-border-faint: rgba(255, 255, 255, 0.02);
+  --color-grid: rgba(255, 255, 255, 0.03);
+  --color-scrollbar: rgba(255, 255, 255, 0.1);
+
+  --color-gain: #a6d189;
+  --color-gain-bg: rgba(166, 209, 137, 0.1);
+  --color-gain-strong: #4e8440;
+  --color-gain-medium: #c8e4b5;
+  --color-gain-bg-deep: #283530;
+  --color-gain-volume: rgba(166, 209, 137, 0.15);
+  --color-loss: #e78284;
+  --color-loss-bg: rgba(231, 130, 132, 0.1);
+  --color-loss-border: rgba(231, 130, 132, 0.2);
+  --color-loss-strong: #a23b3d;
+  --color-loss-medium: #f0b1b2;
+  --color-loss-bg-deep: #352830;
+  --color-loss-volume: rgba(231, 130, 132, 0.15);
+  --color-unchanged: #949cbb;
+
+  --color-teal: #81c8be;
+  --color-indicator-blue: #8caaee;
+}
+
+/* ─── Catppuccin Latte (Light) ─── */
+
+[data-theme="latte"] {
+  --color-surface-0: #eff1f5;
+  --color-surface-1: #e6e9ef;
+  --color-surface-2: #dce0e8;
+  --color-surface-3: #ccd0da;
+
+  --color-text-primary: #4c4f69;
+  --color-text-primary-70: rgba(76, 79, 105, 0.7);
+  --color-text-secondary: #6c6f85;
+  --color-text-muted: #8c8fa1;
+
+  --color-border: rgba(0, 0, 0, 0.08);
+  --color-border-subtle: rgba(0, 0, 0, 0.05);
+  --color-border-strong: rgba(0, 0, 0, 0.12);
+  --color-border-faint: rgba(0, 0, 0, 0.03);
+  --color-grid: rgba(0, 0, 0, 0.04);
+  --color-scrollbar: rgba(0, 0, 0, 0.1);
+
+  --color-gain: #40a02b;
+  --color-gain-bg: rgba(64, 160, 43, 0.08);
+  --color-gain-strong: #2d7020;
+  --color-gain-medium: #80c870;
+  --color-gain-bg-deep: #e5f0e3;
+  --color-gain-volume: rgba(64, 160, 43, 0.12);
+  --color-loss: #d20f39;
+  --color-loss-bg: rgba(210, 15, 57, 0.08);
+  --color-loss-border: rgba(210, 15, 57, 0.2);
+  --color-loss-strong: #930a28;
+  --color-loss-medium: #e46880;
+  --color-loss-bg-deep: #f5e5e8;
+  --color-loss-volume: rgba(210, 15, 57, 0.12);
+  --color-unchanged: #7c7f93;
+
+  --color-teal: #179299;
+  --color-indicator-blue: #1e66f5;
+}

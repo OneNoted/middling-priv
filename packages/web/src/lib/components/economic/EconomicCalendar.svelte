@@ -42,7 +42,7 @@
   {:else}
     <!-- Upcoming -->
     {#if upcoming.length > 0}
-      <div class="px-3 py-2 border-b border-[rgba(255,255,255,0.04)]">
+      <div class="px-3 py-2 border-b border-border-subtle">
         <span class="text-[10px] font-semibold uppercase tracking-wider text-amber">Upcoming</span>
       </div>
       {#each upcoming as event (event.id)}
@@ -52,7 +52,7 @@
 
     <!-- Past (released) -->
     {#if past.length > 0}
-      <div class="px-3 py-2 border-b border-[rgba(255,255,255,0.04)]">
+      <div class="px-3 py-2 border-b border-border-subtle">
         <span class="text-[10px] font-semibold uppercase tracking-wider text-text-muted">Released</span>
       </div>
       {#each past as event (event.id)}

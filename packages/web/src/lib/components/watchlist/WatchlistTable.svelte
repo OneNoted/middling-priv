@@ -41,7 +41,7 @@
 
 <div>
   <!-- Header -->
-  <div class="flex items-center gap-2 px-3 py-1.5 border-b border-[rgba(255,255,255,0.04)] text-[10px] uppercase tracking-wider text-text-muted">
+  <div class="flex items-center gap-2 px-3 py-1.5 border-b border-border-subtle text-[10px] uppercase tracking-wider text-text-muted">
     <div class="w-24 shrink-0">Symbol</div>
     <div class="w-20 shrink-0 text-center">Trend</div>
     <div class="flex-1 text-right">Price</div>

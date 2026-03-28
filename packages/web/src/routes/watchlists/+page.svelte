@@ -88,8 +88,8 @@
 
 <div class="space-y-0.5">
   <!-- Watchlist tabs -->
-  <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 panel-enter">
-    <div class="flex items-center gap-1 px-3 py-2 border-b border-[rgba(255,255,255,0.04)] overflow-x-auto">
+  <div class="border border-border bg-surface-1 panel-enter">
+    <div class="flex items-center gap-1 px-3 py-2 border-b border-border-subtle overflow-x-auto">
       {#each watchlists as wl}
         <button
           class="flex items-center gap-2 px-3 py-1.5 text-xs font-medium transition-colors shrink-0"
@@ -115,7 +115,7 @@
 
     <!-- New watchlist form -->
     {#if showNewForm}
-      <div class="flex items-center gap-2 px-3 py-2 border-b border-[rgba(255,255,255,0.04)]">
+      <div class="flex items-center gap-2 px-3 py-2 border-b border-border-subtle">
         <input
           bind:value={newName}
           onkeydown={(e) => { if (e.key === 'Enter') handleCreateWatchlist(); if (e.key === 'Escape') showNewForm = false; }}
@@ -144,10 +144,10 @@
 
   <!-- Add symbol -->
   {#if activeWatchlist}
-    <div class="border border-[rgba(255,255,255,0.06)] bg-surface-1 p-4 panel-enter" style:animation-delay="40ms">
+    <div class="border border-border bg-surface-1 p-4 panel-enter" style:animation-delay="40ms">
       <h2 class="text-xs font-semibold uppercase tracking-wider text-amber mb-3">Add Symbol</h2>
       <div class="relative">
-        <div class="flex items-center gap-2 border border-[rgba(255,255,255,0.06)] bg-surface-0 px-3 py-2">
+        <div class="flex items-center gap-2 border border-border bg-surface-0 px-3 py-2">
           <Search size={14} strokeWidth={1.5} class="text-text-muted shrink-0" />
           <input
             bind:value={addQuery}
@@ -159,7 +159,7 @@
         </div>
 
         {#if addResults.length > 0}
-          <div class="absolute top-full left-0 right-0 z-10 mt-0.5 border border-[rgba(255,255,255,0.08)] bg-surface-1 max-h-48 overflow-y-auto">
+          <div class="absolute top-full left-0 right-0 z-10 mt-0.5 border border-border-strong bg-surface-1 max-h-48 overflow-y-auto">
             {#each addResults as result}
               {@const alreadyAdded = activeWatchlist.symbols.includes(result.symbol)}
               <button

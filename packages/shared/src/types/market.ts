@@ -58,3 +58,26 @@ export interface WsSubscribe {
   action: 'subscribe' | 'unsubscribe';
   symbols: string[];
 }
+
+// Performance comparison
+export type ReturnPeriod = '1D' | '1W' | '1M' | '3M' | 'YTD';
+
+export interface SymbolPerformance {
+  symbol: string;
+  name: string;
+  assetClass: AssetClass;
+  price: number;
+  returns: Record<ReturnPeriod, number>;
+}
+
+// Market breadth
+export interface MarketBreadth {
+  advancers: number;
+  decliners: number;
+  unchanged: number;
+  newHighs: number;
+  newLows: number;
+  putCallRatio: number;
+  advanceDeclineRatio: number;
+  breadthPct: number;
+}

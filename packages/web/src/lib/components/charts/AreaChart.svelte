@@ -4,6 +4,7 @@
   import type * as echarts from 'echarts/core';
   import type { EChartsOption } from 'echarts';
   import type { OHLCBar } from '@middling/shared';
+  import { getThemeColors } from '$lib/utils/theme';
 
   interface Props {
     data: OHLCBar[];
@@ -12,13 +13,16 @@
     height?: string;
   }
 
-  let { data, label = '', color = '#d4a853', height = '200px' }: Props = $props();
+  let { data, label = '', color = '', height = '200px' }: Props = $props();
 
   function registerCharts(ec: typeof echarts) {
     ec.use([LineChartType]);
   }
 
   let option = $derived.by((): EChartsOption => {
+    const t = getThemeColors();
+    const effectiveColor = color || t.amber;
+
     const times = data.map((b) => {
       const d = new Date(b.time * 1000);
       return `${d.getMonth() + 1}/${d.getDate()}`;
@@ -27,7 +31,7 @@
 
     // Determine color based on first vs last
     const isUp = closes.length > 1 && closes[closes.length - 1] >= closes[0];
-    const lineColor = isUp ? '#3ecf8e' : '#e05252';
+    const lineColor = isUp ? t.gain : t.loss;
 
     return {
       grid: {
@@ -41,17 +45,17 @@
         type: 'category',
         data: times,
         boundaryGap: false,
-        axisLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.06)' } },
+        axisLine: { lineStyle: { color: t.border } },
         axisTick: { show: false },
-        axisLabel: { color: '#5a5856', fontSize: 10, interval: Math.floor(times.length / 6) },
+        axisLabel: { color: t.textMuted, fontSize: 10, interval: Math.floor(times.length / 6) },
       },
       yAxis: {
         type: 'value',
-        splitLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.03)' } },
+        splitLine: { lineStyle: { color: t.grid } },
         axisLine: { show: false },
         axisTick: { show: false },
         axisLabel: {
-          color: '#5a5856',
+          color: t.textMuted,
           fontSize: 10,
           formatter: (v: number) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v.toFixed(0),
         },
@@ -61,9 +65,9 @@
         trigger: 'axis',
         axisPointer: {
           type: 'cross',
-          lineStyle: { color: 'rgba(212, 168, 83, 0.3)' },
-          crossStyle: { color: 'rgba(212, 168, 83, 0.3)' },
-          label: { backgroundColor: '#d4a853', color: '#0a0a0b', fontSize: 10 },
+          lineStyle: { color: t.amberAxis },
+          crossStyle: { color: t.amberAxis },
+          label: { backgroundColor: t.amber, color: t.surface0, fontSize: 10 },
         },
       },
       series: [

@@ -5,6 +5,7 @@
   import type { EChartsOption } from 'echarts';
   import type { HeatmapNode } from '@middling/shared';
   import { changePctColor } from '$lib/utils/echarts-theme';
+  import { getThemeColors } from '$lib/utils/theme';
 
   interface Props {
     data: HeatmapNode[];
@@ -19,6 +20,8 @@
 
   // Group by sector, then build treemap data
   let option = $derived.by((): EChartsOption => {
+    const t = getThemeColors();
+
     const sectors = new Map<string, HeatmapNode[]>();
     for (const node of data) {
       const list = sectors.get(node.sector) ?? [];
@@ -34,8 +37,8 @@
         changePct: n.changePct,
         fullName: n.name,
         itemStyle: {
-          color: changePctColor(n.changePct),
-          borderColor: '#0a0a0b',
+          color: changePctColor(n.changePct, t),
+          borderColor: t.surface0,
           borderWidth: 1,
         },
       })),
@@ -46,13 +49,13 @@
         formatter: (params: any) => {
           const d = params.data;
           if (!d.changePct && d.changePct !== 0) return d.name;
-          const color = d.changePct >= 0 ? '#3ecf8e' : '#e05252';
+          const color = d.changePct >= 0 ? t.gain : t.loss;
           const sign = d.changePct >= 0 ? '+' : '';
           return `
-            <div style="font-family: 'Outfit', sans-serif">
+            <div style="font-family: ${t.fontSans}">
               <div style="font-weight: 600; margin-bottom: 4px">${d.name}</div>
-              <div style="color: #8a8886; font-size: 11px; margin-bottom: 2px">${d.fullName ?? ''}</div>
-              <div style="color: ${color}; font-family: 'IBM Plex Mono', monospace">${sign}${d.changePct.toFixed(2)}%</div>
+              <div style="color: ${t.textSecondary}; font-size: 11px; margin-bottom: 2px">${d.fullName ?? ''}</div>
+              <div style="color: ${color}; font-family: ${t.fontMono}">${sign}${d.changePct.toFixed(2)}%</div>
             </div>
           `;
         },
@@ -78,15 +81,24 @@
             rich: {
               symbol: {
                 fontSize: 11,
-                fontWeight: 600,
-                fontFamily: "'IBM Plex Mono', monospace",
-                color: '#e8e6e3',
+                fontWeight: 700,
+                fontFamily: t.fontMono,
+                color: '#ffffff',
+                textShadowColor: 'rgba(0,0,0,0.8)',
+                textShadowBlur: 4,
+                textShadowOffsetX: 0,
+                textShadowOffsetY: 1,
                 lineHeight: 16,
               },
               pct: {
                 fontSize: 10,
-                fontFamily: "'IBM Plex Mono', monospace",
-                color: 'rgba(232, 230, 227, 0.7)',
+                fontWeight: 500,
+                fontFamily: t.fontMono,
+                color: '#ffffff',
+                textShadowColor: 'rgba(0,0,0,0.8)',
+                textShadowBlur: 4,
+                textShadowOffsetX: 0,
+                textShadowOffsetY: 1,
                 lineHeight: 14,
               },
             },
@@ -94,26 +106,26 @@
           upperLabel: {
             show: true,
             height: 22,
-            color: '#d4a853',
+            color: t.amber,
             fontSize: 10,
             fontWeight: 600,
-            fontFamily: "'Outfit', sans-serif",
-            backgroundColor: '#121214',
-            borderColor: 'rgba(255, 255, 255, 0.04)',
+            fontFamily: t.fontSans,
+            backgroundColor: t.surface1,
+            borderColor: t.borderSubtle,
             borderWidth: 1,
             padding: [2, 6],
           },
           levels: [
             {
               itemStyle: {
-                borderColor: '#0a0a0b',
+                borderColor: t.surface0,
                 borderWidth: 2,
                 gapWidth: 2,
               },
             },
             {
               itemStyle: {
-                borderColor: '#0a0a0b',
+                borderColor: t.surface0,
                 borderWidth: 1,
                 gapWidth: 1,
               },

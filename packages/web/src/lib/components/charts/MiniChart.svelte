@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { getThemeColors } from '$lib/utils/theme';
+
   interface Props {
     data: number[];
     width?: number;
@@ -26,7 +28,10 @@
       .join(' ');
   });
 
-  let strokeColor = $derived(positive ? '#3ecf8e' : '#e05252');
+  let strokeColor = $derived.by(() => {
+    const t = getThemeColors();
+    return positive ? t.gain : t.loss;
+  });
 </script>
 
 <svg {width} {height} viewBox="0 0 {width} {height}" class="shrink-0">

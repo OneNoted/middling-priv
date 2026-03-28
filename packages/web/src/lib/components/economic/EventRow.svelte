@@ -38,7 +38,7 @@
 </script>
 
 <div
-  class="flex items-center gap-3 px-3 py-2.5 border-b border-[rgba(255,255,255,0.04)] last:border-b-0 hover:bg-surface-2 transition-colors"
+  class="flex items-center gap-3 px-3 py-2.5 border-b border-border-subtle last:border-b-0 hover:bg-surface-2 transition-colors"
   class:opacity-60={isPast && event.actual != null}
 >
   <!-- Date + time -->

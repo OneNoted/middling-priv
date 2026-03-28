@@ -9,6 +9,7 @@
   import { untrack } from 'svelte';
   import type { OHLCBar } from '@middling/shared';
   import { computeSMA, computeEMA } from '@middling/shared';
+  import { getThemeColors, type ThemeColors } from '$lib/utils/theme';
 
   export interface IndicatorConfig {
     id: string;
@@ -38,15 +39,8 @@
   // Signal for data effects to know chart is ready
   let chartReady = $state(false);
 
-  const CHART_BG = '#0a0a0b';
-  const GRID_COLOR = 'rgba(255, 255, 255, 0.03)';
-  const BORDER_COLOR = 'rgba(255, 255, 255, 0.06)';
-  const TEXT_COLOR = '#5a5856';
-  const CROSSHAIR_COLOR = 'rgba(212, 168, 83, 0.4)';
-  const UP_COLOR = '#3ecf8e';
-  const DOWN_COLOR = '#e05252';
-  const VOLUME_UP = 'rgba(62, 207, 142, 0.15)';
-  const VOLUME_DOWN = 'rgba(224, 82, 82, 0.15)';
+  // Theme colors captured at chart creation, used by data effects and exports
+  let colors: ThemeColors;
 
   // Create chart once when container mounts
   $effect(() => {
@@ -57,33 +51,35 @@
     const h = untrack(() => height);
     const crosshairCb = untrack(() => onCrosshairMove);
 
+    colors = getThemeColors();
+
     chart = createChart(container, {
       layout: {
-        background: { type: ColorType.Solid, color: CHART_BG },
-        textColor: TEXT_COLOR,
-        fontFamily: "'IBM Plex Mono', 'SF Mono', ui-monospace, monospace",
+        background: { type: ColorType.Solid, color: colors.surface0 },
+        textColor: colors.textMuted,
+        fontFamily: colors.fontMono,
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: GRID_COLOR },
-        horzLines: { color: GRID_COLOR },
+        vertLines: { color: colors.grid },
+        horzLines: { color: colors.grid },
       },
       width: container.clientWidth,
       height: h,
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: CROSSHAIR_COLOR, width: 1, style: 2, labelBackgroundColor: '#d4a853' },
-        horzLine: { color: CROSSHAIR_COLOR, width: 1, style: 2, labelBackgroundColor: '#d4a853' },
+        vertLine: { color: colors.amberCrosshair, width: 1, style: 2, labelBackgroundColor: colors.amber },
+        horzLine: { color: colors.amberCrosshair, width: 1, style: 2, labelBackgroundColor: colors.amber },
       },
-      rightPriceScale: { borderColor: BORDER_COLOR, scaleMargins: { top: 0.1, bottom: 0.25 } },
-      timeScale: { borderColor: BORDER_COLOR, timeVisible: true, secondsVisible: false, rightOffset: 5, barSpacing: 8 },
+      rightPriceScale: { borderColor: colors.border, scaleMargins: { top: 0.1, bottom: 0.25 } },
+      timeScale: { borderColor: colors.border, timeVisible: true, secondsVisible: false, rightOffset: 5, barSpacing: 8 },
       handleScroll: { vertTouchDrag: false },
     });
 
     candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: UP_COLOR, downColor: DOWN_COLOR,
-      borderDownColor: DOWN_COLOR, borderUpColor: UP_COLOR,
-      wickDownColor: DOWN_COLOR, wickUpColor: UP_COLOR,
+      upColor: colors.gain, downColor: colors.loss,
+      borderDownColor: colors.loss, borderUpColor: colors.gain,
+      wickDownColor: colors.loss, wickUpColor: colors.gain,
     });
 
     volumeSeries = chart.addSeries(HistogramSeries, {
@@ -137,7 +133,7 @@
     volumeSeries.setData(
       data.map((bar) => ({
         time: bar.time as Time, value: bar.volume,
-        color: bar.close >= bar.open ? VOLUME_UP : VOLUME_DOWN,
+        color: bar.close >= bar.open ? colors.gainVolume : colors.lossVolume,
       })),
     );
   });
@@ -186,7 +182,7 @@
     });
     volumeSeries?.update({
       time: bar.time as Time, value: bar.volume,
-      color: bar.close >= bar.open ? VOLUME_UP : VOLUME_DOWN,
+      color: bar.close >= bar.open ? colors.gainVolume : colors.lossVolume,
     });
   }
 

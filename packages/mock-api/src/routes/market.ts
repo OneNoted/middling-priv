@@ -47,3 +47,18 @@ marketRoutes.get('/movers', (c) => {
   const movers = getMarketState().getMovers(type, count);
   return c.json({ data: movers, meta: { timestamp: Date.now() } });
 });
+
+// GET /api/market/performance?symbols=^SPX,AAPL,...
+const DEFAULT_PERF_SYMBOLS = ['^SPX', '^NDX', '^DJI', '^RUT', 'BTC-USD', 'ETH-USD', 'AAPL', 'MSFT', 'NVDA', 'TSLA', 'GC=F', 'CL=F', 'EUR-USD', 'USD-JPY', '^VIX'];
+marketRoutes.get('/performance', (c) => {
+  const symbolsParam = c.req.query('symbols');
+  const symbols = symbolsParam ? symbolsParam.split(',').filter(Boolean) : DEFAULT_PERF_SYMBOLS;
+  const data = getMarketState().getPerformance(symbols);
+  return c.json({ data, meta: { timestamp: Date.now() } });
+});
+
+// GET /api/market/breadth
+marketRoutes.get('/breadth', (c) => {
+  const data = getMarketState().getBreadth();
+  return c.json({ data, meta: { timestamp: Date.now() } });
+});

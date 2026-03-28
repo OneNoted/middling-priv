@@ -33,7 +33,7 @@
 
 <div>
   <!-- Tab bar -->
-  <div class="flex items-center gap-1 border-b border-[rgba(255,255,255,0.04)] px-3 py-1.5">
+  <div class="flex items-center gap-1 border-b border-border-subtle px-3 py-1.5">
     {#each tabs as tab, i}
       <button
         class="px-2.5 py-1 text-xs font-medium transition-colors"

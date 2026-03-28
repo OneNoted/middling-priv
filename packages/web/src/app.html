@@ -1,9 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="mocha">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>Middling</title>
+		<script>
+			try {
+				var s = JSON.parse(localStorage.getItem('middling-theme'));
+				if (s && s.flavor) document.documentElement.dataset.theme = s.flavor;
+			} catch (e) {}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover" class="bg-surface-0 text-text-primary">

@@ -1,5 +1,5 @@
 import { ALL_SYMBOLS } from '@middling/shared';
-import type { Quote, OHLCBar, Tick, Interval, AssetClass } from '@middling/shared';
+import type { Quote, OHLCBar, Tick, Interval, AssetClass, SymbolPerformance, MarketBreadth, ReturnPeriod } from '@middling/shared';
 import { createSymbolState, tickPrice, generateHistoricalBars, type SymbolState } from '../generators/price';
 
 // Realistic base prices for our symbol universe
@@ -165,6 +165,98 @@ class MarketState {
       changePct: q.changePct,
       volume: q.volume,
     }));
+  }
+
+  getPerformance(symbols: string[]): SymbolPerformance[] {
+    const results: SymbolPerformance[] = [];
+    const periods: { key: ReturnPeriod; bars: number }[] = [
+      { key: '1D', bars: 1 },
+      { key: '1W', bars: 5 },
+      { key: '1M', bars: 21 },
+      { key: '3M', bars: 63 },
+      { key: 'YTD', bars: -1 }, // special: find Jan 1
+    ];
+
+    for (const sym of symbols) {
+      const state = this.symbols.get(sym);
+      const info = ALL_SYMBOLS.find((s) => s.symbol === sym);
+      if (!state || !info) continue;
+
+      const dailyBars = this.getOHLC(sym, '1D', 504);
+      if (dailyBars.length === 0) continue;
+
+      const currentPrice = state.price;
+      const returns: Record<string, number> = {};
+
+      for (const { key, bars } of periods) {
+        let refIdx: number;
+        if (key === 'YTD') {
+          const jan1 = new Date(new Date().getFullYear(), 0, 1).getTime() / 1000;
+          refIdx = dailyBars.findIndex((b) => b.time >= jan1);
+          if (refIdx < 0) refIdx = 0;
+        } else {
+          refIdx = Math.max(0, dailyBars.length - 1 - bars);
+        }
+        const refClose = dailyBars[refIdx].close;
+        returns[key] = ((currentPrice - refClose) / refClose) * 100;
+      }
+
+      results.push({
+        symbol: sym,
+        name: info.name,
+        assetClass: info.assetClass,
+        price: currentPrice,
+        returns: returns as Record<ReturnPeriod, number>,
+      });
+    }
+    return results;
+  }
+
+  getBreadth(): MarketBreadth {
+    const quotes = this.getAllQuotes();
+    let advancers = 0;
+    let decliners = 0;
+    let unchanged = 0;
+
+    for (const q of quotes) {
+      if (q.changePct > 0.05) advancers++;
+      else if (q.changePct < -0.05) decliners++;
+      else unchanged++;
+    }
+
+    // 52-week highs/lows from daily bars
+    let newHighs = 0;
+    let newLows = 0;
+    for (const info of ALL_SYMBOLS) {
+      const bars = this.getOHLC(info.symbol, '1D', 252);
+      if (bars.length < 10) continue;
+      const state = this.symbols.get(info.symbol);
+      if (!state) continue;
+
+      const yearHigh = Math.max(...bars.map((b) => b.high));
+      const yearLow = Math.min(...bars.map((b) => b.low));
+      if (state.price >= yearHigh * 0.99) newHighs++;
+      if (state.price <= yearLow * 1.01) newLows++;
+    }
+
+    // Put/call derived from VIX
+    const vixState = this.symbols.get('^VIX');
+    const vixPrice = vixState?.price ?? 15;
+    const putCallRatio = Math.max(0.4, Math.min(1.8,
+      0.7 + (vixPrice - 12) * 0.03 + (Math.random() - 0.5) * 0.1,
+    ));
+
+    const total = advancers + decliners;
+    return {
+      advancers,
+      decliners,
+      unchanged,
+      newHighs,
+      newLows,
+      putCallRatio: Math.round(putCallRatio * 100) / 100,
+      advanceDeclineRatio: Math.round((advancers / Math.max(decliners, 1)) * 100) / 100,
+      breadthPct: total > 0 ? Math.round((advancers / total) * 1000) / 10 : 50,
+    };
   }
 }
 

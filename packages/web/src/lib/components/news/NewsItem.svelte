@@ -20,7 +20,7 @@
   };
 </script>
 
-<article class="group border-b border-[rgba(255,255,255,0.04)] last:border-b-0 px-3 py-2.5 hover:bg-surface-2 transition-colors">
+<article class="group border-b border-border-subtle last:border-b-0 px-3 py-2.5 hover:bg-surface-2 transition-colors">
   <div class="flex items-start gap-2">
     <!-- Sentiment dot -->
     <span
@@ -41,7 +41,7 @@
 
       <!-- Meta row -->
       <div class="mt-1.5 flex items-center gap-2 flex-wrap">
-        <span class="text-[10px] uppercase tracking-wider text-text-muted px-1.5 py-0.5 border border-[rgba(255,255,255,0.06)]">
+        <span class="text-[10px] uppercase tracking-wider text-text-muted px-1.5 py-0.5 border border-border">
           {CATEGORY_LABELS[item.category] ?? item.category}
         </span>
         <span class="text-xs text-text-muted">{item.source}</span>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { IndicatorConfig } from './TradingChart.svelte';
+  import { getThemeColors } from '$lib/utils/theme';
 
   interface Props {
     active: IndicatorConfig[];
@@ -7,12 +8,15 @@
 
   let { active = $bindable([]) }: Props = $props();
 
-  const PRESETS: IndicatorConfig[] = [
-    { id: 'sma-20', type: 'sma', period: 20, color: '#d4a853' },
-    { id: 'sma-50', type: 'sma', period: 50, color: '#60a5fa' },
-    { id: 'ema-12', type: 'ema', period: 12, color: '#3ecf8e' },
-    { id: 'ema-26', type: 'ema', period: 26, color: '#e05252' },
-  ];
+  let PRESETS = $derived.by((): IndicatorConfig[] => {
+    const t = getThemeColors();
+    return [
+      { id: 'sma-20', type: 'sma', period: 20, color: t.amber },
+      { id: 'sma-50', type: 'sma', period: 50, color: t.indicatorBlue },
+      { id: 'ema-12', type: 'ema', period: 12, color: t.gain },
+      { id: 'ema-26', type: 'ema', period: 26, color: t.loss },
+    ];
+  });
 
   function toggle(preset: IndicatorConfig) {
     const idx = active.findIndex((a) => a.id === preset.id);
