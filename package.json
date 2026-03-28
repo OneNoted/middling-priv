@@ -3,8 +3,10 @@
   "private": true,
   "workspaces": ["packages/*"],
   "scripts": {
-    "dev": "bun run --filter '@middling/mock-api' dev & bun run --filter '@middling/web' dev",
-    "dev:api": "bun run --filter @middling/mock-api dev",
-    "dev:web": "bun run --filter @middling/web dev"
+    "dev": "bun run dev:api & bun run dev:web",
+    "dev:api": "cargo run --manifest-path backend/api/Cargo.toml",
+    "dev:web": "bun run --filter @middling/web dev",
+    "check:api": "cargo check --manifest-path backend/api/Cargo.toml",
+    "build:api": "cargo build --release --manifest-path backend/api/Cargo.toml"
   }
 }

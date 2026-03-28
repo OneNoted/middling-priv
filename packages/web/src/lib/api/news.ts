@@ -8,9 +8,9 @@ export function getNews(
 ): Promise<NewsItem[]> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (category) params.set('category', category);
-  return apiFetch<NewsItem[]>(`/api/news?${params}`);
+  return apiFetch<NewsItem[]>(`/api/v1/news?${params}`);
 }
 
 export function getNewsForSymbol(symbol: string): Promise<NewsItem[]> {
-  return apiFetch<NewsItem[]>(`/api/news/${encodeURIComponent(symbol)}`);
+  return apiFetch<NewsItem[]>(`/api/v1/news/${encodeURIComponent(symbol)}`);
 }

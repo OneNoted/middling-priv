@@ -21,3 +21,36 @@ export interface MacroIndicator {
   unit: string;
   updatedAt: number;
 }
+
+// Country economy statistics
+
+export type CountryCode = 'US' | 'GB' | 'JP' | 'DE' | 'CA' | 'FR' | 'IT' | 'CN' | 'IN' | 'BR' | 'AU';
+export type CountryTier = 'primary' | 'secondary' | 'tertiary';
+export type IndicatorCategory = 'rates' | 'jobs' | 'inflation' | 'growth' | 'housing' | 'manufacturing' | 'consumer' | 'trade';
+
+export interface CountryProfile {
+  code: CountryCode;
+  name: string;
+  flag: string;
+  tier: CountryTier;
+  currency: string;
+}
+
+export interface CountryIndicator {
+  id: string;
+  country: CountryCode;
+  category: IndicatorCategory;
+  name: string;
+  value: number;
+  previousValue: number;
+  change: number;
+  unit: string;
+  frequency: string;
+  updatedAt: number;
+}
+
+export interface IndicatorHistory {
+  indicatorId: string;
+  country: CountryCode;
+  points: { time: number; value: number }[];
+}

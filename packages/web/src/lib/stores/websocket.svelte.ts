@@ -4,7 +4,7 @@ function getWsUrl(): string {
   if (import.meta.env.VITE_WS_URL) return import.meta.env.VITE_WS_URL;
   const proto = typeof location !== 'undefined' && location.protocol === 'https:' ? 'wss:' : 'ws:';
   const host = typeof location !== 'undefined' ? location.host : 'localhost:5173';
-  return `${proto}//${host}/ws/prices`;
+  return `${proto}//${host}/ws/v1/prices`;
 }
 
 class PriceStream {

@@ -61,3 +61,20 @@ export function formatPrice(value: number): string {
 export function formatVolume(value: number): string {
   return compactFmt.format(value);
 }
+
+export function formatIndicatorValue(value: number, unit: string): string {
+  switch (unit) {
+    case '%':
+      return value.toFixed(2) + '%';
+    case 'K':
+      return value.toFixed(0) + 'K';
+    case 'M':
+      return value.toFixed(1) + 'M';
+    case 'B':
+      return '$' + value.toFixed(1) + 'B';
+    case 'idx':
+      return value.toFixed(1);
+    default:
+      return value.toFixed(2);
+  }
+}
