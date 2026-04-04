@@ -513,6 +513,74 @@ pub struct HeatmapResponse {
     pub meta: ApiMeta,
 }
 
+// Country economy models
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema, PartialEq, Eq, Hash)]
+#[serde(rename_all = "lowercase")]
+pub enum CountryTier {
+    Primary,
+    Secondary,
+    Tertiary,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CountryProfile {
+    pub code: String,
+    pub name: String,
+    pub flag: String,
+    pub tier: CountryTier,
+    pub currency: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CountryIndicator {
+    pub id: String,
+    pub country: String,
+    pub category: String,
+    pub name: String,
+    pub value: f64,
+    pub previous_value: f64,
+    pub change: f64,
+    pub unit: String,
+    pub frequency: String,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryPoint {
+    pub time: i64,
+    pub value: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct IndicatorHistory {
+    pub indicator_id: String,
+    pub country: String,
+    pub points: Vec<HistoryPoint>,
+}
+
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct CountriesResponse {
+    pub data: Vec<CountryProfile>,
+    pub meta: ApiMeta,
+}
+
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct CountryIndicatorsResponse {
+    pub data: Vec<CountryIndicator>,
+    pub meta: ApiMeta,
+}
+
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct IndicatorHistoryResponse {
+    pub data: IndicatorHistory,
+    pub meta: ApiMeta,
+}
+
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct HealthEnvelope {
     pub data: HealthResponse,

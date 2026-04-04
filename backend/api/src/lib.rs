@@ -15,7 +15,7 @@ use crate::{
     config::Config,
     error::AppResult,
     routes::{AppState, router},
-    services::{ContentService, MarketService},
+    services::{ContentService, EconomyService, MarketService},
     storage::Storage,
 };
 
@@ -32,6 +32,7 @@ pub async fn run() -> AppResult<()> {
     let storage = Storage::initialize(&config).await?;
     let market = Arc::new(MarketService::new(&config, storage.pool()));
     let content = Arc::new(ContentService::new(&config));
+    let economy = Arc::new(EconomyService::new());
 
     market.clone().spawn();
     content.clone().spawn();
@@ -41,6 +42,7 @@ pub async fn run() -> AppResult<()> {
         storage,
         market,
         content,
+        economy,
     };
 
     let listener = TcpListener::bind(config.bind_addr()?).await?;

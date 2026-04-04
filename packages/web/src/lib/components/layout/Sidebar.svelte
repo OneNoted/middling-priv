@@ -6,6 +6,7 @@
     Bitcoin,
     Banknote,
     Landmark,
+    Globe,
     Eye,
     Settings,
     PanelLeftClose,
@@ -24,6 +25,7 @@
     { href: '/crypto', label: 'Crypto', icon: Bitcoin },
     { href: '/forex', label: 'Forex', icon: Banknote },
     { href: '/economic', label: 'Economic', icon: Landmark },
+    { href: '/economy', label: 'Economy', icon: Globe },
     { href: '/watchlists', label: 'Watchlists', icon: Eye },
   ];
 

@@ -23,14 +23,15 @@ use crate::{
     config::Config,
     error::AppResult,
     models::{
-        AddSymbolRequest, ApiMeta, BreadthResponse, CalendarQuery, CreateWatchlistRequest,
-        EconomicEventsResponse, ErrorEnvelope, HealthEnvelope, HealthResponse, HeatmapResponse,
+        AddSymbolRequest, ApiMeta, BreadthResponse, CalendarQuery, CountriesResponse,
+        CountryIndicatorsResponse, CreateWatchlistRequest, EconomicEventsResponse, ErrorEnvelope,
+        HealthEnvelope, HealthResponse, HeatmapResponse, IndicatorHistoryResponse,
         MacroIndicatorsResponse, MoversQuery, MoversResponse, NewsQuery, NewsResponse, OhlcQuery,
         OhlcResponse, PerformanceQuery, PerformanceResponse, QuoteResponse, QuotesQuery,
         QuotesResponse, SearchQuery, SearchResponse, SectorPerformanceResponse, WatchlistResponse,
         WatchlistsResponse,
     },
-    services::{ContentService, MarketService},
+    services::{ContentService, EconomyService, MarketService},
     storage::Storage,
 };
 
@@ -40,6 +41,7 @@ pub struct AppState {
     pub storage: Storage,
     pub market: Arc<MarketService>,
     pub content: Arc<ContentService>,
+    pub economy: Arc<EconomyService>,
 }
 
 pub fn router(state: AppState) -> Router {
@@ -80,6 +82,15 @@ pub fn router(state: AppState) -> Router {
         .route("/api/v1/economic/indicators", get(get_indicators))
         .route("/api/v1/sectors/performance", get(get_sector_performance))
         .route("/api/v1/sectors/heatmap", get(get_heatmap))
+        .route("/api/v1/economy/countries", get(get_economy_countries))
+        .route(
+            "/api/v1/economy/indicators/{country}",
+            get(get_economy_indicators),
+        )
+        .route(
+            "/api/v1/economy/indicators/{country}/{indicator_id}/history",
+            get(get_economy_history),
+        )
         .route("/ws/v1/prices", get(prices_ws))
         .layer(
             CorsLayer::new()
@@ -115,7 +126,10 @@ pub fn router(state: AppState) -> Router {
         get_calendar,
         get_indicators,
         get_sector_performance,
-        get_heatmap
+        get_heatmap,
+        get_economy_countries,
+        get_economy_indicators,
+        get_economy_history
     ),
     components(
         schemas(
@@ -166,7 +180,15 @@ pub fn router(state: AppState) -> Router {
             crate::models::MoversQuery,
             crate::models::PerformanceQuery,
             crate::models::NewsQuery,
-            crate::models::CalendarQuery
+            crate::models::CalendarQuery,
+            crate::models::CountryTier,
+            crate::models::CountryProfile,
+            crate::models::CountryIndicator,
+            crate::models::HistoryPoint,
+            crate::models::IndicatorHistory,
+            crate::models::CountriesResponse,
+            crate::models::CountryIndicatorsResponse,
+            crate::models::IndicatorHistoryResponse
         )
     ),
     tags(
@@ -174,7 +196,8 @@ pub fn router(state: AppState) -> Router {
         (name = "market", description = "Market data endpoints"),
         (name = "watchlists", description = "Persistent watchlist endpoints"),
         (name = "content", description = "News and macro data"),
-        (name = "sectors", description = "Sector and heatmap views")
+        (name = "sectors", description = "Sector and heatmap views"),
+        (name = "economy", description = "Country economy statistics")
     )
 )]
 pub struct ApiDoc;
@@ -596,6 +619,81 @@ pub async fn get_heatmap(State(state): State<AppState>) -> Json<HeatmapResponse>
         data: state.market.heatmap().await,
         meta: ApiMeta::now(),
     })
+}
+
+// ---------- Economy handlers ----------
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/economy/countries",
+    responses((status = 200, body = CountriesResponse)),
+    tag = "economy"
+)]
+pub async fn get_economy_countries(
+    State(state): State<AppState>,
+) -> Json<CountriesResponse> {
+    Json(CountriesResponse {
+        data: state.economy.countries(),
+        meta: ApiMeta::now(),
+    })
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/economy/indicators/{country}",
+    params(("country" = String, Path, description = "ISO 3166 alpha-2 country code")),
+    responses(
+        (status = 200, body = CountryIndicatorsResponse),
+        (status = 404, body = ErrorEnvelope)
+    ),
+    tag = "economy"
+)]
+pub async fn get_economy_indicators(
+    State(state): State<AppState>,
+    Path(country): Path<String>,
+) -> AppResult<Json<CountryIndicatorsResponse>> {
+    let indicators = state
+        .economy
+        .country_indicators(&country)
+        .await
+        .ok_or_else(|| crate::error::AppError::NotFound(format!("Country {} not found", country)))?;
+    Ok(Json(CountryIndicatorsResponse {
+        data: indicators,
+        meta: ApiMeta::now(),
+    }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/economy/indicators/{country}/{indicator_id}/history",
+    params(
+        ("country" = String, Path, description = "ISO 3166 alpha-2 country code"),
+        ("indicator_id" = String, Path, description = "Indicator identifier")
+    ),
+    responses(
+        (status = 200, body = IndicatorHistoryResponse),
+        (status = 404, body = ErrorEnvelope)
+    ),
+    tag = "economy"
+)]
+pub async fn get_economy_history(
+    State(state): State<AppState>,
+    Path((country, indicator_id)): Path<(String, String)>,
+) -> AppResult<Json<IndicatorHistoryResponse>> {
+    let history = state
+        .economy
+        .indicator_history(&country, &indicator_id)
+        .await
+        .ok_or_else(|| {
+            crate::error::AppError::NotFound(format!(
+                "Indicator {} not found for {}",
+                indicator_id, country
+            ))
+        })?;
+    Ok(Json(IndicatorHistoryResponse {
+        data: history,
+        meta: ApiMeta::now(),
+    }))
 }
 
 pub async fn prices_ws(ws: WebSocketUpgrade, State(state): State<AppState>) -> impl IntoResponse {

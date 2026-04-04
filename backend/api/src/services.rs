@@ -21,9 +21,10 @@ use crate::{
     config::Config,
     error::{AppError, AppResult},
     models::{
-        AssetClass, EconomicEvent, EventImportance, HeatmapNode, Interval, MacroIndicator,
-        MarketBreadth, Mover, NewsCategory, NewsItem, NewsSentiment, OhlcBar, Quote, ReturnPeriod,
-        SectorMover, SectorPerformance, SymbolPerformance, Tick,
+        AssetClass, CountryIndicator, CountryProfile, CountryTier, EconomicEvent, EventImportance,
+        HeatmapNode, HistoryPoint, IndicatorHistory, Interval, MacroIndicator, MarketBreadth,
+        Mover, NewsCategory, NewsItem, NewsSentiment, OhlcBar, Quote, ReturnPeriod, SectorMover,
+        SectorPerformance, SymbolPerformance, Tick,
     },
 };
 
@@ -1094,6 +1095,256 @@ struct TradingEconomicsCalendarResponse {
     unit: Option<String>,
     #[serde(rename = "calendarId")]
     calendar_id: Option<String>,
+}
+
+// ---------- Economy Service ----------
+
+struct IndicatorTemplate {
+    id: &'static str,
+    name: &'static str,
+    country: &'static str,
+    category: &'static str,
+    base_value: f64,
+    variance: f64,
+    unit: &'static str,
+    frequency: &'static str,
+}
+
+const INDICATOR_TEMPLATES: &[IndicatorTemplate] = &[
+    // US primary (~18 indicators)
+    IndicatorTemplate { id: "us-fed-funds-rate", name: "Fed Funds Rate", country: "US", category: "rates", base_value: 5.25, variance: 0.25, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "us-10y-yield", name: "US 10Y Yield", country: "US", category: "rates", base_value: 4.35, variance: 0.4, unit: "%", frequency: "daily" },
+    IndicatorTemplate { id: "us-nfp", name: "Non-Farm Payrolls", country: "US", category: "jobs", base_value: 200.0, variance: 80.0, unit: "K", frequency: "monthly" },
+    IndicatorTemplate { id: "us-unemployment", name: "Unemployment Rate", country: "US", category: "jobs", base_value: 3.8, variance: 0.3, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "us-initial-claims", name: "Initial Jobless Claims", country: "US", category: "jobs", base_value: 220.0, variance: 20.0, unit: "K", frequency: "weekly" },
+    IndicatorTemplate { id: "us-cpi-yoy", name: "CPI YoY", country: "US", category: "inflation", base_value: 3.2, variance: 0.5, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "us-core-cpi-mom", name: "Core CPI MoM", country: "US", category: "inflation", base_value: 0.3, variance: 0.1, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "us-pce-yoy", name: "PCE YoY", country: "US", category: "inflation", base_value: 2.8, variance: 0.4, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "us-gdp-qoq", name: "GDP QoQ", country: "US", category: "growth", base_value: 2.5, variance: 1.0, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "us-industrial-prod", name: "Industrial Production", country: "US", category: "growth", base_value: 0.2, variance: 0.5, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "us-housing-starts", name: "Housing Starts", country: "US", category: "housing", base_value: 1.4, variance: 0.15, unit: "M", frequency: "monthly" },
+    IndicatorTemplate { id: "us-building-permits", name: "Building Permits", country: "US", category: "housing", base_value: 1.45, variance: 0.12, unit: "M", frequency: "monthly" },
+    IndicatorTemplate { id: "us-existing-home-sales", name: "Existing Home Sales", country: "US", category: "housing", base_value: 4.1, variance: 0.3, unit: "M", frequency: "monthly" },
+    IndicatorTemplate { id: "us-ism-mfg-pmi", name: "ISM Manufacturing PMI", country: "US", category: "manufacturing", base_value: 49.5, variance: 3.0, unit: "idx", frequency: "monthly" },
+    IndicatorTemplate { id: "us-ism-svc-pmi", name: "ISM Services PMI", country: "US", category: "manufacturing", base_value: 53.0, variance: 2.5, unit: "idx", frequency: "monthly" },
+    IndicatorTemplate { id: "us-consumer-confidence", name: "Consumer Confidence", country: "US", category: "consumer", base_value: 102.0, variance: 8.0, unit: "idx", frequency: "monthly" },
+    IndicatorTemplate { id: "us-retail-sales-mom", name: "Retail Sales MoM", country: "US", category: "consumer", base_value: 0.4, variance: 0.5, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "us-trade-balance", name: "Trade Balance", country: "US", category: "trade", base_value: -65.0, variance: 8.0, unit: "B", frequency: "monthly" },
+    // GB secondary
+    IndicatorTemplate { id: "gb-central-rate", name: "BOE Rate", country: "GB", category: "rates", base_value: 5.0, variance: 0.25, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "gb-gdp-qoq", name: "GDP QoQ", country: "GB", category: "growth", base_value: 0.3, variance: 0.6, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "gb-cpi-yoy", name: "CPI YoY", country: "GB", category: "inflation", base_value: 3.5, variance: 0.6, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "gb-unemployment", name: "Unemployment Rate", country: "GB", category: "jobs", base_value: 4.2, variance: 0.8, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "gb-mfg-pmi", name: "Manufacturing PMI", country: "GB", category: "manufacturing", base_value: 48.5, variance: 3.0, unit: "idx", frequency: "monthly" },
+    IndicatorTemplate { id: "gb-trade-balance", name: "Trade Balance", country: "GB", category: "trade", base_value: -18.0, variance: 4.0, unit: "B", frequency: "monthly" },
+    IndicatorTemplate { id: "gb-industrial-prod", name: "Industrial Production", country: "GB", category: "growth", base_value: 0.1, variance: 0.5, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "gb-retail-sales", name: "Retail Sales MoM", country: "GB", category: "consumer", base_value: 0.3, variance: 0.4, unit: "%", frequency: "monthly" },
+    // JP secondary
+    IndicatorTemplate { id: "jp-central-rate", name: "BOJ Rate", country: "JP", category: "rates", base_value: 0.1, variance: 0.05, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "jp-gdp-qoq", name: "GDP QoQ", country: "JP", category: "growth", base_value: 0.3, variance: 0.6, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "jp-cpi-yoy", name: "CPI YoY", country: "JP", category: "inflation", base_value: 2.8, variance: 0.6, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "jp-unemployment", name: "Unemployment Rate", country: "JP", category: "jobs", base_value: 2.6, variance: 0.3, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "jp-mfg-pmi", name: "Manufacturing PMI", country: "JP", category: "manufacturing", base_value: 48.5, variance: 3.0, unit: "idx", frequency: "monthly" },
+    IndicatorTemplate { id: "jp-trade-balance", name: "Trade Balance", country: "JP", category: "trade", base_value: -3.5, variance: 4.0, unit: "B", frequency: "monthly" },
+    IndicatorTemplate { id: "jp-industrial-prod", name: "Industrial Production", country: "JP", category: "growth", base_value: 0.1, variance: 0.5, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "jp-retail-sales", name: "Retail Sales MoM", country: "JP", category: "consumer", base_value: 0.3, variance: 0.4, unit: "%", frequency: "monthly" },
+    // DE secondary
+    IndicatorTemplate { id: "de-central-rate", name: "ECB Rate", country: "DE", category: "rates", base_value: 3.75, variance: 0.25, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "de-gdp-qoq", name: "GDP QoQ", country: "DE", category: "growth", base_value: 0.1, variance: 0.6, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "de-cpi-yoy", name: "CPI YoY", country: "DE", category: "inflation", base_value: 2.5, variance: 0.6, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "de-unemployment", name: "Unemployment Rate", country: "DE", category: "jobs", base_value: 5.8, variance: 0.8, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "de-mfg-pmi", name: "Manufacturing PMI", country: "DE", category: "manufacturing", base_value: 48.5, variance: 3.0, unit: "idx", frequency: "monthly" },
+    IndicatorTemplate { id: "de-trade-balance", name: "Trade Balance", country: "DE", category: "trade", base_value: 16.0, variance: 5.0, unit: "B", frequency: "monthly" },
+    IndicatorTemplate { id: "de-industrial-prod", name: "Industrial Production", country: "DE", category: "growth", base_value: 0.1, variance: 0.5, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "de-retail-sales", name: "Retail Sales MoM", country: "DE", category: "consumer", base_value: 0.3, variance: 0.4, unit: "%", frequency: "monthly" },
+    // CA secondary
+    IndicatorTemplate { id: "ca-central-rate", name: "BOC Rate", country: "CA", category: "rates", base_value: 4.5, variance: 0.25, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "ca-gdp-qoq", name: "GDP QoQ", country: "CA", category: "growth", base_value: 0.3, variance: 0.6, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "ca-cpi-yoy", name: "CPI YoY", country: "CA", category: "inflation", base_value: 2.5, variance: 0.6, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "ca-unemployment", name: "Unemployment Rate", country: "CA", category: "jobs", base_value: 5.5, variance: 0.8, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "ca-mfg-pmi", name: "Manufacturing PMI", country: "CA", category: "manufacturing", base_value: 48.5, variance: 3.0, unit: "idx", frequency: "monthly" },
+    IndicatorTemplate { id: "ca-trade-balance", name: "Trade Balance", country: "CA", category: "trade", base_value: -2.5, variance: 4.0, unit: "B", frequency: "monthly" },
+    IndicatorTemplate { id: "ca-industrial-prod", name: "Industrial Production", country: "CA", category: "growth", base_value: 0.1, variance: 0.5, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "ca-retail-sales", name: "Retail Sales MoM", country: "CA", category: "consumer", base_value: 0.3, variance: 0.4, unit: "%", frequency: "monthly" },
+    // FR secondary
+    IndicatorTemplate { id: "fr-central-rate", name: "ECB Rate", country: "FR", category: "rates", base_value: 3.75, variance: 0.25, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "fr-gdp-qoq", name: "GDP QoQ", country: "FR", category: "growth", base_value: 0.3, variance: 0.6, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "fr-cpi-yoy", name: "CPI YoY", country: "FR", category: "inflation", base_value: 2.5, variance: 0.6, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "fr-unemployment", name: "Unemployment Rate", country: "FR", category: "jobs", base_value: 7.3, variance: 0.8, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "fr-mfg-pmi", name: "Manufacturing PMI", country: "FR", category: "manufacturing", base_value: 48.5, variance: 3.0, unit: "idx", frequency: "monthly" },
+    IndicatorTemplate { id: "fr-trade-balance", name: "Trade Balance", country: "FR", category: "trade", base_value: -8.0, variance: 4.0, unit: "B", frequency: "monthly" },
+    IndicatorTemplate { id: "fr-industrial-prod", name: "Industrial Production", country: "FR", category: "growth", base_value: 0.1, variance: 0.5, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "fr-retail-sales", name: "Retail Sales MoM", country: "FR", category: "consumer", base_value: 0.3, variance: 0.4, unit: "%", frequency: "monthly" },
+    // IT secondary
+    IndicatorTemplate { id: "it-central-rate", name: "ECB Rate", country: "IT", category: "rates", base_value: 3.75, variance: 0.25, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "it-gdp-qoq", name: "GDP QoQ", country: "IT", category: "growth", base_value: 0.3, variance: 0.6, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "it-cpi-yoy", name: "CPI YoY", country: "IT", category: "inflation", base_value: 1.8, variance: 0.6, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "it-unemployment", name: "Unemployment Rate", country: "IT", category: "jobs", base_value: 7.8, variance: 0.8, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "it-mfg-pmi", name: "Manufacturing PMI", country: "IT", category: "manufacturing", base_value: 48.5, variance: 3.0, unit: "idx", frequency: "monthly" },
+    IndicatorTemplate { id: "it-trade-balance", name: "Trade Balance", country: "IT", category: "trade", base_value: 4.5, variance: 4.0, unit: "B", frequency: "monthly" },
+    IndicatorTemplate { id: "it-industrial-prod", name: "Industrial Production", country: "IT", category: "growth", base_value: 0.1, variance: 0.5, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "it-retail-sales", name: "Retail Sales MoM", country: "IT", category: "consumer", base_value: 0.3, variance: 0.4, unit: "%", frequency: "monthly" },
+    // CN tertiary
+    IndicatorTemplate { id: "cn-central-rate", name: "PBOC LPR", country: "CN", category: "rates", base_value: 3.45, variance: 0.5, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "cn-gdp-qoq", name: "GDP QoQ", country: "CN", category: "growth", base_value: 5.2, variance: 1.0, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "cn-cpi-yoy", name: "CPI YoY", country: "CN", category: "inflation", base_value: 0.5, variance: 0.5, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "cn-unemployment", name: "Unemployment Rate", country: "CN", category: "jobs", base_value: 5.2, variance: 1.2, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "cn-mfg-pmi", name: "Manufacturing PMI", country: "CN", category: "manufacturing", base_value: 50.0, variance: 3.0, unit: "idx", frequency: "monthly" },
+    IndicatorTemplate { id: "cn-trade-balance", name: "Trade Balance", country: "CN", category: "trade", base_value: 75.0, variance: 15.0, unit: "B", frequency: "monthly" },
+    // IN tertiary
+    IndicatorTemplate { id: "in-central-rate", name: "RBI Repo Rate", country: "IN", category: "rates", base_value: 6.5, variance: 0.5, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "in-gdp-qoq", name: "GDP QoQ", country: "IN", category: "growth", base_value: 7.8, variance: 1.0, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "in-cpi-yoy", name: "CPI YoY", country: "IN", category: "inflation", base_value: 5.1, variance: 1.5, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "in-unemployment", name: "Unemployment Rate", country: "IN", category: "jobs", base_value: 5.5, variance: 1.2, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "in-mfg-pmi", name: "Manufacturing PMI", country: "IN", category: "manufacturing", base_value: 50.0, variance: 3.0, unit: "idx", frequency: "monthly" },
+    IndicatorTemplate { id: "in-trade-balance", name: "Trade Balance", country: "IN", category: "trade", base_value: -22.0, variance: 8.0, unit: "B", frequency: "monthly" },
+    // BR tertiary
+    IndicatorTemplate { id: "br-central-rate", name: "SELIC Rate", country: "BR", category: "rates", base_value: 10.5, variance: 0.5, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "br-gdp-qoq", name: "GDP QoQ", country: "BR", category: "growth", base_value: 2.9, variance: 1.0, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "br-cpi-yoy", name: "CPI YoY", country: "BR", category: "inflation", base_value: 4.6, variance: 1.5, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "br-unemployment", name: "Unemployment Rate", country: "BR", category: "jobs", base_value: 7.9, variance: 1.2, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "br-mfg-pmi", name: "Manufacturing PMI", country: "BR", category: "manufacturing", base_value: 50.0, variance: 3.0, unit: "idx", frequency: "monthly" },
+    IndicatorTemplate { id: "br-trade-balance", name: "Trade Balance", country: "BR", category: "trade", base_value: 8.5, variance: 8.0, unit: "B", frequency: "monthly" },
+    // AU tertiary
+    IndicatorTemplate { id: "au-central-rate", name: "RBA Cash Rate", country: "AU", category: "rates", base_value: 4.1, variance: 0.5, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "au-gdp-qoq", name: "GDP QoQ", country: "AU", category: "growth", base_value: 1.2, variance: 1.0, unit: "%", frequency: "quarterly" },
+    IndicatorTemplate { id: "au-cpi-yoy", name: "CPI YoY", country: "AU", category: "inflation", base_value: 3.4, variance: 1.5, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "au-unemployment", name: "Unemployment Rate", country: "AU", category: "jobs", base_value: 3.9, variance: 1.2, unit: "%", frequency: "monthly" },
+    IndicatorTemplate { id: "au-mfg-pmi", name: "Manufacturing PMI", country: "AU", category: "manufacturing", base_value: 50.0, variance: 3.0, unit: "idx", frequency: "monthly" },
+    IndicatorTemplate { id: "au-trade-balance", name: "Trade Balance", country: "AU", category: "trade", base_value: 10.0, variance: 4.0, unit: "B", frequency: "monthly" },
+];
+
+fn seed_country_profiles() -> Vec<CountryProfile> {
+    vec![
+        CountryProfile { code: "US".into(), name: "United States".into(), flag: "\u{1F1FA}\u{1F1F8}".into(), tier: CountryTier::Primary, currency: "USD".into() },
+        CountryProfile { code: "GB".into(), name: "United Kingdom".into(), flag: "\u{1F1EC}\u{1F1E7}".into(), tier: CountryTier::Secondary, currency: "GBP".into() },
+        CountryProfile { code: "JP".into(), name: "Japan".into(), flag: "\u{1F1EF}\u{1F1F5}".into(), tier: CountryTier::Secondary, currency: "JPY".into() },
+        CountryProfile { code: "DE".into(), name: "Germany".into(), flag: "\u{1F1E9}\u{1F1EA}".into(), tier: CountryTier::Secondary, currency: "EUR".into() },
+        CountryProfile { code: "CA".into(), name: "Canada".into(), flag: "\u{1F1E8}\u{1F1E6}".into(), tier: CountryTier::Secondary, currency: "CAD".into() },
+        CountryProfile { code: "FR".into(), name: "France".into(), flag: "\u{1F1EB}\u{1F1F7}".into(), tier: CountryTier::Secondary, currency: "EUR".into() },
+        CountryProfile { code: "IT".into(), name: "Italy".into(), flag: "\u{1F1EE}\u{1F1F9}".into(), tier: CountryTier::Secondary, currency: "EUR".into() },
+        CountryProfile { code: "CN".into(), name: "China".into(), flag: "\u{1F1E8}\u{1F1F3}".into(), tier: CountryTier::Tertiary, currency: "CNY".into() },
+        CountryProfile { code: "IN".into(), name: "India".into(), flag: "\u{1F1EE}\u{1F1F3}".into(), tier: CountryTier::Tertiary, currency: "INR".into() },
+        CountryProfile { code: "BR".into(), name: "Brazil".into(), flag: "\u{1F1E7}\u{1F1F7}".into(), tier: CountryTier::Tertiary, currency: "BRL".into() },
+        CountryProfile { code: "AU".into(), name: "Australia".into(), flag: "\u{1F1E6}\u{1F1FA}".into(), tier: CountryTier::Tertiary, currency: "AUD".into() },
+    ]
+}
+
+fn seed_country_indicators() -> HashMap<String, Vec<CountryIndicator>> {
+    let now = Utc::now().timestamp_millis();
+    let day: i64 = 86_400_000;
+    let mut rng = rand::rng();
+    let mut map: HashMap<String, Vec<CountryIndicator>> = HashMap::new();
+
+    for t in INDICATOR_TEMPLATES {
+        let value = round(t.base_value + (rng.random::<f64>() - 0.5) * 2.0 * t.variance);
+        let previous_value = round(t.base_value + (rng.random::<f64>() - 0.5) * 2.0 * t.variance);
+        let change = round(value - previous_value);
+
+        let updated_ago = match t.frequency {
+            "daily" => rng.random_range(0..2) * day,
+            "weekly" => rng.random_range(0..7) * day,
+            "quarterly" => rng.random_range(10..40) * day,
+            _ => rng.random_range(3..17) * day,
+        };
+
+        let indicator = CountryIndicator {
+            id: t.id.to_string(),
+            country: t.country.to_string(),
+            category: t.category.to_string(),
+            name: t.name.to_string(),
+            value,
+            previous_value,
+            change,
+            unit: t.unit.to_string(),
+            frequency: t.frequency.to_string(),
+            updated_at: now - updated_ago,
+        };
+
+        map.entry(t.country.to_string()).or_default().push(indicator);
+    }
+
+    map
+}
+
+#[derive(Clone)]
+pub struct EconomyService {
+    profiles: Vec<CountryProfile>,
+    indicators: Arc<RwLock<HashMap<String, Vec<CountryIndicator>>>>,
+    history_cache: Arc<RwLock<HashMap<String, IndicatorHistory>>>,
+}
+
+impl EconomyService {
+    pub fn new() -> Self {
+        Self {
+            profiles: seed_country_profiles(),
+            indicators: Arc::new(RwLock::new(seed_country_indicators())),
+            history_cache: Arc::new(RwLock::new(HashMap::new())),
+        }
+    }
+
+    pub fn countries(&self) -> Vec<CountryProfile> {
+        self.profiles.clone()
+    }
+
+    pub async fn country_indicators(&self, country: &str) -> Option<Vec<CountryIndicator>> {
+        let upper = country.to_uppercase();
+        if !self.profiles.iter().any(|p| p.code == upper) {
+            return None;
+        }
+        let lock = self.indicators.read().await;
+        Some(lock.get(&upper).cloned().unwrap_or_default())
+    }
+
+    pub async fn indicator_history(&self, country: &str, indicator_id: &str) -> Option<IndicatorHistory> {
+        let upper = country.to_uppercase();
+        let cache_key = format!("{}:{}", upper, indicator_id);
+
+        // Check cache first
+        {
+            let cache = self.history_cache.read().await;
+            if let Some(cached) = cache.get(&cache_key) {
+                return Some(cached.clone());
+            }
+        }
+
+        // Find the indicator's current value and template
+        let (ind_value, variance, base_value) = {
+            let indicators = self.indicators.read().await;
+            let ind = indicators.get(&upper)?.iter().find(|i| i.id == indicator_id)?;
+            let template = INDICATOR_TEMPLATES.iter().find(|t| t.id == indicator_id)?;
+            (ind.value, template.variance, template.base_value)
+        };
+
+        // Generate history without holding any locks across awaits
+        let history = {
+            let now = Utc::now().timestamp();
+            let month: i64 = 30 * 86_400;
+            let mut rng = rand::rng();
+            let mut points = Vec::with_capacity(60);
+
+            let mut val = ind_value;
+            for i in 0..60_i64 {
+                points.push(HistoryPoint {
+                    time: now - i * month,
+                    value: round(val),
+                });
+                val -= (rng.random::<f64>() - 0.48) * variance * 0.3;
+                val = val.clamp(base_value - variance * 3.0, base_value + variance * 3.0);
+            }
+            points.reverse();
+
+            IndicatorHistory {
+                indicator_id: indicator_id.to_string(),
+                country: upper.clone(),
+                points,
+            }
+        };
+
+        // Cache it
+        self.history_cache.write().await.insert(cache_key, history.clone());
+        Some(history)
+    }
 }
 
 fn seed_news() -> Vec<NewsItem> {
