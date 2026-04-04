@@ -1,0 +1,5 @@
+[60312372ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:864
+[60313372ms] [ERROR] WebSocket connection to 'ws://localhost:5173/ws/v1/prices' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5173/src/lib/stores/websocket.svelte.ts:52
+[60315374ms] [ERROR] WebSocket connection to 'ws://localhost:5173/ws/v1/prices' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5173/src/lib/stores/websocket.svelte.ts:52
+[60319422ms] [ERROR] WebSocket connection to 'ws://localhost:5173/ws/v1/prices' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5173/src/lib/stores/websocket.svelte.ts:52
+[60330863ms] [ERROR] WebSocket connection to 'ws://localhost:5173/ws/v1/prices' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5173/src/lib/stores/websocket.svelte.ts:52

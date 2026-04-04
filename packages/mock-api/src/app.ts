@@ -5,6 +5,7 @@ import { newsRoutes } from './routes/news';
 import { watchlistRoutes } from './routes/watchlist';
 import { economicRoutes } from './routes/economic';
 import { sectorRoutes } from './routes/sector';
+import { economyRoutes } from './routes/economy';
 
 export const app = new Hono();
 
@@ -19,5 +20,6 @@ app.route('/api/news', newsRoutes);
 app.route('/api/watchlists', watchlistRoutes);
 app.route('/api/economic', economicRoutes);
 app.route('/api/sectors', sectorRoutes);
+app.route('/api/economy', economyRoutes);
 
 app.get('/health', (c) => c.json({ status: 'ok' }));
