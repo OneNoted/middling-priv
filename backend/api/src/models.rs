@@ -283,6 +283,61 @@ pub struct NewsItem {
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
+pub enum AnalysisBias {
+    Bullish,
+    Bearish,
+    Neutral,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AnalysisSetup {
+    Breakout,
+    Breakdown,
+    Pullback,
+    MeanReversion,
+    TrendContinuation,
+    Range,
+    NoSetup,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AnalysisSignal {
+    pub key: String,
+    pub label: String,
+    pub state: AnalysisBias,
+    pub value_label: String,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AnalysisLevels {
+    pub support: Option<f64>,
+    pub resistance: Option<f64>,
+    pub invalidation: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SymbolAnalysis {
+    pub symbol: String,
+    pub interval: Interval,
+    pub generated_at: i64,
+    pub bias: AnalysisBias,
+    pub news_bias: AnalysisBias,
+    pub setup: AnalysisSetup,
+    pub confidence: u8,
+    pub summary: String,
+    pub risk_summary: String,
+    pub headline_count: usize,
+    pub signals: Vec<AnalysisSignal>,
+    pub levels: AnalysisLevels,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
 pub enum EventImportance {
     Low,
     Medium,
@@ -409,6 +464,14 @@ pub struct CalendarQuery {
     pub importance: Option<EventImportance>,
 }
 
+#[derive(Debug, Deserialize, IntoParams, ToSchema)]
+pub struct AnalysisQuery {
+    #[serde(default)]
+    pub interval: Interval,
+    #[serde(default = "default_limit")]
+    pub limit: usize,
+}
+
 fn default_limit() -> usize {
     200
 }
@@ -486,6 +549,12 @@ pub struct WatchlistResponse {
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct NewsResponse {
     pub data: Vec<NewsItem>,
+    pub meta: ApiMeta,
+}
+
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct SymbolAnalysisResponse {
+    pub data: SymbolAnalysis,
     pub meta: ApiMeta,
 }
 

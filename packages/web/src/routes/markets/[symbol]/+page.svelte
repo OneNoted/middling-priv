@@ -1,23 +1,25 @@
 <script lang="ts">
   import { page } from '$app/stores';
   import { getQuote, getOHLC } from '$lib/api/market';
+  import { getSymbolAnalysis } from '$lib/api/analysis';
   import { getNewsForSymbol } from '$lib/api/news';
   import TradingChart from '$lib/components/charts/TradingChart.svelte';
   import type { IndicatorConfig } from '$lib/components/charts/TradingChart.svelte';
   import IndicatorToggle from '$lib/components/charts/IndicatorToggle.svelte';
+  import SymbolAnalysisPanel from '$lib/components/market/SymbolAnalysisPanel.svelte';
   import PriceDisplay from '$lib/components/ui/PriceDisplay.svelte';
-  import PercentBadge from '$lib/components/ui/PercentBadge.svelte';
   import { priceStream } from '$lib/stores/websocket.svelte';
   import NewsItemComponent from '$lib/components/news/NewsItem.svelte';
   import Panel from '$lib/components/layout/Panel.svelte';
   import { ArrowLeft, Radio } from 'lucide-svelte';
-  import type { Quote, OHLCBar, Interval, NewsItem } from '@middling/shared';
+  import type { Quote, OHLCBar, Interval, NewsItem, SymbolAnalysis } from '@middling/shared';
   import { formatPrice, formatVolume, formatCurrencyCompact } from '@middling/shared';
 
   let symbol = $derived($page.params.symbol ?? '');
   let quote: Quote | null = $state(null);
   let ohlcData: OHLCBar[] = $state([]);
   let news: NewsItem[] = $state([]);
+  let analysis: SymbolAnalysis | null = $state(null);
   let selectedInterval: Interval = $state('1D');
   let loading = $state(true);
   let chartComponent = $state<TradingChart | undefined>(undefined);
@@ -41,15 +43,18 @@
 
   async function loadData(sym: string, interval: Interval) {
     loading = true;
+    analysis = null;
     try {
-      const [q, bars, n] = await Promise.all([
+      const [q, bars, n, a] = await Promise.all([
         getQuote(sym),
         getOHLC(sym, interval),
         getNewsForSymbol(sym),
+        getSymbolAnalysis(sym, interval),
       ]);
       quote = q;
       ohlcData = bars;
       news = n;
+      analysis = a;
     } catch (err) {
       console.error('Failed to load symbol data:', err);
     } finally {
@@ -210,6 +215,22 @@
       {/if}
     </div>
   </div>
+
+  <Panel title="Analysis" delay={60}>
+    {#snippet children()}
+      {#if analysis}
+        <SymbolAnalysisPanel {analysis} />
+      {:else if loading}
+        <div class="flex items-center justify-center p-8">
+          <span class="text-text-muted text-sm">Loading analysis...</span>
+        </div>
+      {:else}
+        <div class="flex items-center justify-center p-8">
+          <span class="text-text-muted text-sm">Analysis unavailable</span>
+        </div>
+      {/if}
+    {/snippet}
+  </Panel>
 
   <!-- Bottom row: news for this symbol -->
   {#if news.length > 0}

@@ -23,15 +23,15 @@ use crate::{
     config::Config,
     error::AppResult,
     models::{
-        AddSymbolRequest, ApiMeta, BreadthResponse, CalendarQuery, CountriesResponse,
-        CountryIndicatorsResponse, CreateWatchlistRequest, EconomicEventsResponse, ErrorEnvelope,
-        HealthEnvelope, HealthResponse, HeatmapResponse, IndicatorHistoryResponse,
-        MacroIndicatorsResponse, MoversQuery, MoversResponse, NewsQuery, NewsResponse, OhlcQuery,
-        OhlcResponse, PerformanceQuery, PerformanceResponse, QuoteResponse, QuotesQuery,
-        QuotesResponse, SearchQuery, SearchResponse, SectorPerformanceResponse, WatchlistResponse,
-        WatchlistsResponse,
+        AddSymbolRequest, AnalysisQuery, ApiMeta, BreadthResponse, CalendarQuery,
+        CountriesResponse, CountryIndicatorsResponse, CreateWatchlistRequest,
+        EconomicEventsResponse, ErrorEnvelope, HealthEnvelope, HealthResponse, HeatmapResponse,
+        IndicatorHistoryResponse, MacroIndicatorsResponse, MoversQuery, MoversResponse, NewsQuery,
+        NewsResponse, OhlcQuery, OhlcResponse, PerformanceQuery, PerformanceResponse,
+        QuoteResponse, QuotesQuery, QuotesResponse, SearchQuery, SearchResponse,
+        SectorPerformanceResponse, SymbolAnalysisResponse, WatchlistResponse, WatchlistsResponse,
     },
-    services::{ContentService, EconomyService, MarketService},
+    services::{AnalysisService, ContentService, EconomyService, MarketService},
     storage::Storage,
 };
 
@@ -42,6 +42,7 @@ pub struct AppState {
     pub market: Arc<MarketService>,
     pub content: Arc<ContentService>,
     pub economy: Arc<EconomyService>,
+    pub analysis: Arc<AnalysisService>,
 }
 
 pub fn router(state: AppState) -> Router {
@@ -63,6 +64,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/v1/market/movers", get(get_movers))
         .route("/api/v1/market/performance", get(get_performance))
         .route("/api/v1/market/breadth", get(get_breadth))
+        .route("/api/v1/analysis/symbol/{symbol}", get(get_symbol_analysis))
         .route("/api/v1/news", get(get_news))
         .route("/api/v1/news/{symbol}", get(get_news_for_symbol))
         .route(
@@ -115,6 +117,7 @@ pub fn router(state: AppState) -> Router {
         get_movers,
         get_performance,
         get_breadth,
+        get_symbol_analysis,
         get_news,
         get_news_for_symbol,
         list_watchlists,
@@ -143,6 +146,11 @@ pub fn router(state: AppState) -> Router {
             crate::models::ReturnPeriod,
             crate::models::SymbolPerformance,
             crate::models::MarketBreadth,
+            crate::models::AnalysisBias,
+            crate::models::AnalysisSetup,
+            crate::models::AnalysisSignal,
+            crate::models::AnalysisLevels,
+            crate::models::SymbolAnalysis,
             crate::models::Watchlist,
             crate::models::CreateWatchlistRequest,
             crate::models::UpdateWatchlistRequest,
@@ -166,6 +174,7 @@ pub fn router(state: AppState) -> Router {
             crate::models::MoversResponse,
             crate::models::PerformanceResponse,
             crate::models::BreadthResponse,
+            crate::models::SymbolAnalysisResponse,
             crate::models::WatchlistsResponse,
             crate::models::WatchlistResponse,
             crate::models::NewsResponse,
@@ -179,6 +188,7 @@ pub fn router(state: AppState) -> Router {
             crate::models::SearchQuery,
             crate::models::MoversQuery,
             crate::models::PerformanceQuery,
+            crate::models::AnalysisQuery,
             crate::models::NewsQuery,
             crate::models::CalendarQuery,
             crate::models::CountryTier,
@@ -194,6 +204,7 @@ pub fn router(state: AppState) -> Router {
     tags(
         (name = "health", description = "Service metadata"),
         (name = "market", description = "Market data endpoints"),
+        (name = "analysis", description = "Deterministic market analysis endpoints"),
         (name = "watchlists", description = "Persistent watchlist endpoints"),
         (name = "content", description = "News and macro data"),
         (name = "sectors", description = "Sector and heatmap views"),
@@ -406,6 +417,36 @@ pub async fn get_breadth(State(state): State<AppState>) -> Json<BreadthResponse>
         data: state.market.breadth().await,
         meta: ApiMeta::now(),
     })
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/analysis/symbol/{symbol}",
+    params(("symbol" = String, Path, description = "Instrument symbol"), AnalysisQuery),
+    responses(
+        (status = 200, body = SymbolAnalysisResponse),
+        (status = 404, body = ErrorEnvelope)
+    ),
+    tag = "analysis"
+)]
+pub async fn get_symbol_analysis(
+    State(state): State<AppState>,
+    Path(symbol): Path<String>,
+    Query(query): Query<AnalysisQuery>,
+) -> AppResult<Json<SymbolAnalysisResponse>> {
+    Ok(Json(SymbolAnalysisResponse {
+        data: state
+            .analysis
+            .analyze_symbol(
+                &state.market,
+                &state.content,
+                &symbol,
+                query.interval,
+                query.limit,
+            )
+            .await?,
+        meta: ApiMeta::now(),
+    }))
 }
 
 #[utoipa::path(
@@ -629,9 +670,7 @@ pub async fn get_heatmap(State(state): State<AppState>) -> Json<HeatmapResponse>
     responses((status = 200, body = CountriesResponse)),
     tag = "economy"
 )]
-pub async fn get_economy_countries(
-    State(state): State<AppState>,
-) -> Json<CountriesResponse> {
+pub async fn get_economy_countries(State(state): State<AppState>) -> Json<CountriesResponse> {
     Json(CountriesResponse {
         data: state.economy.countries(),
         meta: ApiMeta::now(),
@@ -656,7 +695,9 @@ pub async fn get_economy_indicators(
         .economy
         .country_indicators(&country)
         .await
-        .ok_or_else(|| crate::error::AppError::NotFound(format!("Country {} not found", country)))?;
+        .ok_or_else(|| {
+            crate::error::AppError::NotFound(format!("Country {} not found", country))
+        })?;
     Ok(Json(CountryIndicatorsResponse {
         data: indicators,
         meta: ApiMeta::now(),
